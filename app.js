@@ -14,8 +14,11 @@
   var faceModelUrl = String.fromCharCode(
     104,116,116,112,115,58,47,47,115,116,111,114,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109,47,109,101,100,105,97,112,105,112,101,45,109,111,100,101,108,115,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,108,111,97,116,49,54,47,49,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,46,116,97,115,107
   );
+  var handModelUrl = String.fromCharCode(
+    104,116,116,112,115,58,47,47,115,116,111,114,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109,47,109,101,100,105,97,112,105,112,101,45,109,111,100,101,108,115,47,104,97,110,100,95,108,97,110,100,109,97,114,107,101,114,47,104,97,110,100,95,108,97,110,100,109,97,114,107,101,114,47,102,108,111,97,116,49,54,47,49,47,104,97,110,100,95,108,97,110,100,109,97,114,107,101,114,46,116,97,115,107
+  );
 
-  // Encoded STUN/TURN URLs so RTCPeerConnection never throws Invalid URL
+  // Encoded STUN/TURN URLs
   var stun1 = String.fromCharCode(115,116,117,110,58,115,116,117,110,46,108,46,103,111,111,103,108,101,46,99,111,109,58,49,57,51,48,50);
   var stun2 = String.fromCharCode(115,116,117,110,58,115,116,117,110,49,46,108,46,103,111,111,103,108,101,46,99,111,109,58,49,57,51,48,50);
   var stun3 = String.fromCharCode(115,116,117,110,58,115,116,117,110,46,99,108,111,117,100,102,108,97,114,101,46,99,111,109,58,51,52,55,56);
@@ -59,12 +62,17 @@
   }
   ensurePeerLoaded().catch(function () {});
 
+  // Load MediaPipe FaceLandmarker + HandLandmarker
   var faceLandmarker = null;
+  var handLandmarker = null;
   var faceAiReady = false;
-  async function initSmileAI() {
+  var handAiReady = false;
+
+  async function initVisionAI() {
     try {
       var visionMod = await import(visionCdnUrl);
       var fileset = await visionMod.FilesetResolver.forVisionTasks(wasmBaseUrl);
+
       faceLandmarker = await visionMod.FaceLandmarker.createFromOptions(fileset, {
         baseOptions: {
           modelAssetPath: faceModelUrl,
@@ -75,11 +83,22 @@
         numFaces: 1
       });
       faceAiReady = true;
+
+      handLandmarker = await visionMod.HandLandmarker.createFromOptions(fileset, {
+        baseOptions: {
+          modelAssetPath: handModelUrl,
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 2
+      });
+      handAiReady = true;
     } catch (err) {
       faceAiReady = false;
+      handAiReady = false;
     }
   }
-  initSmileAI();
+  initVisionAI();
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -191,7 +210,7 @@
   // --- 1. HOME VIEW ---
   var heroWrap = el("div");
   heroWrap.appendChild(el("h1", "title", "Keep a Straight Face. Survive 10 Rounds."));
-  heroWrap.appendChild(el("p", "sub", "10 rounds • 1:30 per round • Pure camera smile detection. Whoever laughs the least wins the match."));
+  heroWrap.appendChild(el("p", "sub", "10 rounds • 1:30 per round • Smile or cover your face with your hand = disqualified."));
   homeView.appendChild(heroWrap);
 
   var bigGrid = el("div", "big-grid");
@@ -225,28 +244,26 @@
   var joinStatusMsg = el("div", "", "");
   joinStatusMsg.style.fontSize = "0.85rem";
   joinStatusMsg.style.color = "#fcd34d";
-  joinStatusMsg.style.textAlign = "center";
-  joinStatusMsg.style.display = "none";
-  var confirmJoinBtn = el("button", "g-btn lg tinted", "Join Lobby");
-  confirmJoinBtn.type = "button";
-  joinDrawer.appendChild(joinCodeInput);
-  joinDrawer.appendChild(joinStatusMsg);
-  joinDrawer.appendChild(confirmJoinBtn);
-  homeView.appendChild(joinDrawer);
-
-  joinToggleBtn.onclick = function () {
-    joinDrawer.style.display = joinDrawer.style.display === "none" ? "flex" : "none";
-    if (joinDrawer.style.display === "flex") joinCodeInput.focus();
-  };
-
-  // --- 2. PROFILE VIEW ---
-  var pCard = el("div", "card-box lg");
-  var pTop = el("div");
-  pTop.style.display = "flex";
-  pTop.style.justifyContent = "space-between";
-  pTop.style.alignItems = "center";
-  var backBtn = el("button", "g-btn lg", "← Back");
-  backBtn.type = "button";
+joinStatusMsg.style.textAlign = "center";
+joinStatusMsg.style.display = "none";
+var confirmJoinBtn = el("button", "g-btn lg tinted", "Join Lobby");
+confirmJoinBtn.type = "button";
+joinDrawer.appendChild(joinCodeInput);
+joinDrawer.appendChild(joinStatusMsg);
+joinDrawer.appendChild(confirmJoinBtn);
+homeView.appendChild(joinDrawer);
+joinToggleBtn.onclick = function () {
+joinDrawer.style.display = joinDrawer.style.display === "none" ? "flex" : "none";
+if (joinDrawer.style.display === "flex") joinCodeInput.focus();
+};
+// --- 2. PROFILE VIEW ---
+var pCard = el("div", "card-box lg");
+var pTop = el("div");
+pTop.style.display = "flex";
+pTop.style.justifyContent = "space-between";
+pTop.style.alignItems = "center";
+var backBtn = el("button", "g-btn lg", "← Back");
+backBtn.type = "button";
 pTop.appendChild(backBtn);
 pTop.appendChild(el("h2", "", "Your Profile"));
 var spacer = el("div");
@@ -403,7 +420,7 @@ var stageSlot = el("div", "stage-slot");
 stageBox.appendChild(stageTitle);
 stageBox.appendChild(stageSlot);
 gameView.appendChild(stageBox);
-var cLabel = el("div", "", "😐 CONTESTANTS — SMILE OR BLACK SCREEN = DISQUALIFIED");
+var cLabel = el("div", "", "😐 CONTESTANTS — SMILE, HAND ON FACE, OR BLACK SCREEN = DISQUALIFIED");
 cLabel.style.fontSize = "0.82rem";
 cLabel.style.color = "var(--muted)";
 cLabel.style.fontWeight = "700";
@@ -450,6 +467,7 @@ root.appendChild(resultsView);
 var TOTAL_ROUNDS = 10;
 var ROUND_DURATION = 90;
 var ROOM_PREFIX = "tntl-v3-room-";
+var SMILE_THRESHOLD = 0.68; // Less sensitive: requires clear smile/laugh
 var peer = null;
 var myId = null;
 var roomCode = "";
@@ -467,6 +485,10 @@ var inIntermission = false;
 var isEliminated = false;
 var elimReason = "";
 var blackFrames = 0;
+var handCoverFrames = 0;
+var missingFaceFrames = 0;
+var hasSeenFace = false;
+var lastFaceBox = null;
 var prevFrame = null;
 var sensorsRunning = false;
 var myLaughCount = 0;
@@ -526,10 +548,7 @@ isHost = false;
 stagePeerId = null;
 gameStarted = false;
 currentRound = 1;
-isEliminated = false;
-elimReason = "";
-blackFrames = 0;
-prevFrame = null;
+resetSelf();
 sensorsRunning = false;
 stageSlot.innerHTML = "";
 cGrid.innerHTML = "";
@@ -1105,6 +1124,11 @@ function resetSelf() {
 isEliminated = false;
 elimReason = "";
 blackFrames = 0;
+handCoverFrames = 0;
+missingFaceFrames = 0;
+hasSeenFace = false;
+lastFaceBox = null;
+prevFrame = null;
 if (players.has(myId)) {
 players.get(myId).eliminated = false;
 players.get(myId).reason = "";
@@ -1155,6 +1179,7 @@ if (onStage) stageSlot.appendChild(card);
 else cGrid.appendChild(card);
 });
 }
+// Less-sensitive Smile + Hand-on-Face + Black Screen Sensors
 function startSensors() {
 if (sensorsRunning || !localStream) return;
 sensorsRunning = true;
@@ -1166,6 +1191,7 @@ var v = document.getElementById("localVid");
 if (v && v.readyState >= 2 && stagePeerId !== myId && !isEliminated && !inIntermission) {
 ctx.drawImage(v, 0, 0, 80, 60);
 var d = ctx.getImageData(0, 0, 80, 60).data;
+// 1. Black Screen / Covered Camera Check
 var bSum = 0;
 for (var i = 0; i < d.length; i += 4) {
 bSum += (d.at(i) + d.at(i + 1) + d.at(i + 2)) / 3;
@@ -1176,9 +1202,27 @@ if (blackFrames > 25) eliminateSelf("Camera went black or covered!");
 } else {
 blackFrames = 0;
 }
+// 2. AI Smile + Hand-on-Face Detection
 if (faceAiReady && faceLandmarker && v.currentTime !== lastVideoTime) {
 lastVideoTime = v.currentTime;
-var res = faceLandmarker.detectForVideo(v, performance.now());
+var nowTs = performance.now();
+var res = faceLandmarker.detectForVideo(v, nowTs);
+var hasFace = res.faceLandmarks && res.faceLandmarks.length > 0;
+if (hasFace) {
+hasSeenFace = true;
+missingFaceFrames = 0;
+// Compute face bounding box from landmarks (normalized 0..1)
+var lmList = res.faceLandmarks.at(0);
+var minX = 1, maxX = 0, minY = 1, maxY = 0;
+for (var l = 0; l < lmList.length; l++) {
+var pt = lmList.at(l);
+if (pt.x < minX) minX = pt.x;
+if (pt.x > maxX) maxX = pt.x;
+if (pt.y < minY) minY = pt.y;
+if (pt.y > maxY) maxY = pt.y;
+}
+lastFaceBox = { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+// Smile Blendshapes (Less sensitive: SMILE_THRESHOLD = 0.68)
 if (res.faceBlendshapes && res.faceBlendshapes.length > 0) {
 var cats = res.faceBlendshapes.at(0).categories;
 var smileL = 0;
@@ -1191,29 +1235,73 @@ if (cat.categoryName === "mouthSmileRight") smileR = cat.score;
 var smileAvg = (smileL + smileR) / 2;
 mySmileSum += smileAvg;
 mySmileSamples++;
-var pct = Math.min(100, Math.round((smileAvg / 0.52) * 100));
+var pct = Math.min(100, Math.round((smileAvg / SMILE_THRESHOLD) * 100));
 var fill = document.getElementById("laughFill");
 if (fill) {
 fill.style.width = pct + "%";
 fill.style.background = pct > 75 ? "#ef4444" : pct > 45 ? "#f59e0b" : "#10b981";
 }
-if (smileAvg >= 0.52) {
+if (smileAvg >= SMILE_THRESHOLD) {
 eliminateSelf("Caught smiling!");
 }
 }
+} else if (hasSeenFace) {
+// Face vanished while camera is still bright -> likely covered by hand
+missingFaceFrames++;
+if (missingFaceFrames > 35) {
+eliminateSelf("Face covered or hidden from camera!");
+}
+}
+// 3. HandLandmarker: Check if hand landmarks overlap the face/mouth area
+if (handAiReady && handLandmarker && lastFaceBox && !isEliminated) {
+var handRes = handLandmarker.detectForVideo(v, nowTs);
+var handOverFace = false;
+if (handRes.landmarks && handRes.landmarks.length > 0) {
+// Pad face box slightly so touching chin/cheeks/mouth triggers reliably
+var padX = (lastFaceBox.maxX - lastFaceBox.minX) * 0.08;
+var padY = (lastFaceBox.maxY - lastFaceBox.minY) * 0.08;
+var fMinX = lastFaceBox.minX - padX;
+var fMaxX = lastFaceBox.maxX + padX;
+var fMinY = lastFaceBox.minY - padY;
+var fMaxY = lastFaceBox.maxY + padY;
+for (var h = 0; h < handRes.landmarks.length; h++) {
+var hPts = handRes.landmarks.at(h);
+var overlapCount = 0;
+for (var hp = 0; hp < hPts.length; hp++) {
+var p = hPts.at(hp);
+if (p.x >= fMinX && p.x <= fMaxX && p.y >= fMinY && p.y <= fMaxY) {
+overlapCount++;
+}
+}
+if (overlapCount >= 4) {
+handOverFace = true;
+break;
+}
+}
+}
+if (handOverFace) {
+handCoverFrames++;
+if (handCoverFrames > 18) {
+eliminateSelf("Hand on face / hiding smile!");
+}
+} else {
+handCoverFrames = 0;
+}
+}
 } else if (!faceAiReady) {
+// Fallback mouth-region detector (less sensitive: divisor 130 instead of 85)
 var mouthMotion = 0;
 if (prevFrame) {
 for (var y = 32; y < 50; y++) {
 for (var x = 28; x < 52; x++) {
 var idx = (y * 80 + x) * 4;
-if (Math.abs(d.at(idx) - prevFrame.at(idx)) > 32) mouthMotion++;
+if (Math.abs(d.at(idx) - prevFrame.at(idx)) > 36) mouthMotion++;
 }
 }
 }
 prevFrame = new Uint8ClampedArray(d);
-var fbPct = Math.min(100, Math.round((mouthMotion / 85) * 100));
-mySmileSum += (fbPct / 100) * 0.52;
+var fbPct = Math.min(100, Math.round((mouthMotion / 130) * 100));
+mySmileSum += (fbPct / 100) * SMILE_THRESHOLD;
 mySmileSamples++;
 var fbFill = document.getElementById("laughFill");
 if (fbFill) {
