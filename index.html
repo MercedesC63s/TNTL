@@ -3,35 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Try Not To Laugh — WebRTC Party Game</title>
-  <script src="https://unpkg.com"></script>
+  <title>Try Not To Laugh — WebRTC Stage Game</title>
   <style>
     :root {
-      --bg-dark: #090d16;
-      --card-bg: rgba(30, 41, 59, 0.65);
-      --border: rgba(255, 255, 255, 0.12);
+      --bg-dark: #060913;
+      --glass-surface: rgba(255, 255, 255, 0.065);
+      --glass-surface-hover: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --glass-highlight: rgba(255, 255, 255, 0.45);
       --primary: #8b5cf6;
-      --primary-glow: rgba(139, 92, 246, 0.45);
       --secondary: #ec4899;
-      --secondary-glow: rgba(236, 72, 153, 0.45);
       --accent: #f59e0b;
       --danger: #ef4444;
       --success: #10b981;
       --text: #f8fafc;
-      --muted: #94a3b8;
+      --muted: #cbd5e1;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
     }
 
     body {
-      background: radial-gradient(circle at top left, #1e1b4b, var(--bg-dark) 50%),
-                  radial-gradient(circle at bottom right, #31102f, var(--bg-dark) 50%);
-      background-color: var(--bg-dark);
+      background:
+        radial-gradient(circle at 15% 20%, rgba(139, 92, 246, 0.35), transparent 45%),
+        radial-gradient(circle at 85% 75%, rgba(236, 72, 153, 0.32), transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.15), transparent 60%),
+        var(--bg-dark);
       color: var(--text);
       min-height: 100vh;
       overflow-x: hidden;
@@ -39,22 +40,61 @@
       flex-direction: column;
     }
 
-    /* Animated Ambient Background Orbs */
+    /* Liquid Orbs behind glass so refraction is clearly visible */
     .orb {
       position: fixed;
       border-radius: 50%;
-      filter: blur(90px);
+      filter: blur(70px);
       z-index: -1;
-      opacity: 0.4;
-      animation: float 10s ease-in-out infinite alternate;
+      opacity: 0.55;
+      animation: liquidFloat 12s ease-in-out infinite alternate;
       pointer-events: none;
     }
-    .orb-1 { width: 350px; height: 350px; background: var(--primary); top: -80px; left: -80px; }
-    .orb-2 { width: 300px; height: 300px; background: var(--secondary); bottom: -60px; right: -60px; animation-delay: -5s; }
+    .orb-1 { width: 380px; height: 380px; background: #7c3aed; top: -60px; left: 5%; }
+    .orb-2 { width: 340px; height: 340px; background: #db2777; bottom: -40px; right: 8%; animation-delay: -6s; }
+    .orb-3 { width: 260px; height: 260px; background: #0ea5e9; top: 45%; left: 42%; animation-delay: -3s; }
 
-    @keyframes float {
+    @keyframes liquidFloat {
       0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(30px, 40px) scale(1.1); }
+      100% { transform: translate(40px, -35px) scale(1.12); }
+    }
+
+    /* APPLE LIQUID GLASS BASE CLASS */
+    .liquid-glass {
+      position: relative;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.04) 50%,
+        rgba(255, 255, 255, 0.09) 100%
+      );
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 16px 40px rgba(0, 0, 0, 0.38),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    /* Specular glass sheen overlay */
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.28),
+        transparent 60%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .liquid-glass:hover::before {
+      opacity: 1;
     }
 
     /* Top Navbar */
@@ -62,10 +102,11 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 1rem 2rem;
-      backdrop-filter: blur(12px);
-      background: rgba(15, 23, 42, 0.65);
-      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 2rem;
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      background: rgba(15, 23, 42, 0.45);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
       position: sticky;
       top: 0;
       z-index: 50;
@@ -74,38 +115,39 @@
     .logo {
       font-size: 1.35rem;
       font-weight: 800;
-      background: linear-gradient(135deg, #fbbf24, #f472b6, #a78bfa);
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff, #e2e8f0, #c4b5fd);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
       cursor: pointer;
     }
 
-    /* Top-Right Profile Pill */
+    /* Top-Right Liquid Glass Profile Pill */
     .profile-pill {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      padding: 0.35rem 0.95rem 0.35rem 0.4rem;
-      background: var(--card-bg);
-      border: 1px solid var(--border);
+      padding: 0.35rem 1rem 0.35rem 0.4rem;
       border-radius: 999px;
       color: var(--text);
       cursor: pointer;
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
     }
     .profile-pill:hover {
-      transform: translateY(-2px);
-      border-color: var(--primary);
-      box-shadow: 0 4px 20px var(--primary-glow);
+      transform: translateY(-2px) scale(1.03);
+      box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.4),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.65);
     }
+    .profile-pill:active {
+      transform: scale(0.97);
+    }
+
     .avatar-circle {
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.85), rgba(236, 72, 153, 0.85));
       display: flex;
       align-items: center;
       justify-content: center;
@@ -113,6 +155,7 @@
       font-size: 1rem;
       color: #fff;
       overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.5);
     }
     .avatar-circle img {
       width: 100%;
@@ -120,15 +163,15 @@
       object-fit: cover;
     }
 
-    /* Views & Page Transitions */
+    /* Views */
     .view {
       display: none;
       flex: 1;
       width: 100%;
-      max-width: 1200px;
+      max-width: 1150px;
       margin: 0 auto;
       padding: 2rem 1.5rem;
-      animation: pageEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: pageEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     .view.active {
       display: flex;
@@ -136,75 +179,78 @@
     }
 
     @keyframes pageEnter {
-      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* LANDING PAGE (2 BIG BUTTONS) */
+    /* HOME VIEW */
     #homeView {
       justify-content: center;
       align-items: center;
       text-align: center;
-      gap: 2.25rem;
+      gap: 2.5rem;
     }
-
     .hero-title {
-      font-size: clamp(2.2rem, 5vw, 3.75rem);
-      font-weight: 900;
-      line-height: 1.1;
-      letter-spacing: -0.02em;
+      font-size: clamp(2.3rem, 5vw, 3.85rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
     }
     .hero-sub {
       color: var(--muted);
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       max-width: 540px;
-      margin: 0.75rem auto 0;
+      margin: 0.85rem auto 0;
+      line-height: 1.5;
     }
 
     .big-actions {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1.5rem;
+      gap: 1.75rem;
       width: 100%;
       max-width: 720px;
     }
 
-    .big-btn {
-      position: relative;
-      padding: 2.75rem 2rem;
-      border-radius: 24px;
-      border: 1px solid var(--border);
-      background: var(--card-bg);
-      backdrop-filter: blur(16px);
+    /* BIG APPLE LIQUID GLASS CARDS / BUTTONS */
+    .big-glass-btn {
+      padding: 3rem 2rem;
+      border-radius: 32px;
       color: var(--text);
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.75rem;
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      gap: 0.85rem;
+      transition:
+        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.4s ease,
+        border-color 0.3s ease;
     }
-    .big-btn:hover {
-      transform: translateY(-6px) scale(1.02);
+    .big-glass-btn:hover {
+      transform: translateY(-8px) scale(1.025);
+      border-color: rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 24px 55px rgba(0, 0, 0, 0.5),
+        inset 0 2px 3px rgba(255, 255, 255, 0.65),
+        inset 0 -2px 4px rgba(255, 255, 255, 0.18);
     }
-    .big-btn.create:hover {
-      border-color: var(--primary);
-      box-shadow: 0 15px 40px var(--primary-glow);
-    }
-    .big-btn.join:hover {
-      border-color: var(--secondary);
-      box-shadow: 0 15px 40px var(--secondary-glow);
+    .big-glass-btn:active {
+      transform: translateY(-2px) scale(0.985);
     }
     .big-btn-icon {
-      font-size: 3.25rem;
-      transition: transform 0.3s ease;
+      font-size: 3.4rem;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .big-btn:hover .big-btn-icon {
-      transform: scale(1.15) rotate(-6deg);
+    .big-glass-btn:hover .big-btn-icon {
+      transform: scale(1.16) rotate(-5deg);
     }
     .big-btn-title {
-      font-size: 1.65rem;
-      font-weight: 800;
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
     .big-btn-desc {
       font-size: 0.95rem;
@@ -214,50 +260,66 @@
     /* Join Drawer */
     .join-box {
       display: none;
-      gap: 0.75rem;
+      flex-direction: column;
+      gap: 0.85rem;
       width: 100%;
-      max-width: 480px;
-      background: var(--card-bg);
-      padding: 1rem;
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      animation: pageEnter 0.3s ease forwards;
+      max-width: 520px;
+      padding: 1.4rem;
+      border-radius: 24px;
     }
-    .join-box.visible { display: flex; }
+    .join-box.visible {
+      display: flex;
+      animation: pageEnter 0.35s ease forwards;
+    }
 
-    input[type="text"] {
-      flex: 1;
-      padding: 0.75rem 1rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.85);
+    textarea, input[type="text"] {
+      width: 100%;
+      padding: 0.8rem 1.05rem;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(16px);
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.95rem;
       outline: none;
-      transition: border-color 0.2s;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.2s, background 0.2s;
     }
-    input[type="text"]:focus {
-      border-color: var(--primary);
+    textarea:focus, input[type="text"]:focus {
+      border-color: rgba(255, 255, 255, 0.55);
+      background: rgba(15, 23, 42, 0.75);
     }
 
-    .btn {
-      padding: 0.75rem 1.4rem;
-      border-radius: 10px;
-      border: none;
-      font-weight: 700;
+    /* Standard Liquid Glass Pill Buttons */
+    .glass-btn {
+      padding: 0.78rem 1.5rem;
+      border-radius: 999px;
+      font-weight: 600;
       font-size: 0.95rem;
       cursor: pointer;
-      transition: all 0.2s ease;
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
       color: #fff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.4rem;
+      gap: 0.45rem;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
     }
-    .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
-    .btn.secondary { background: rgba(51, 65, 85, 0.85); }
-    .btn.danger { background: var(--danger); }
+    .glass-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow:
+        0 12px 26px rgba(0, 0, 0, 0.4),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.65);
+    }
+    .glass-btn:active {
+      transform: scale(0.97);
+    }
+    .glass-btn.tinted {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.55), rgba(236, 72, 153, 0.55));
+    }
+    .glass-btn.danger {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.65), rgba(185, 28, 28, 0.65));
+    }
 
     /* PROFILE PAGE */
     #profileView {
@@ -265,15 +327,11 @@
       justify-content: center;
     }
     .profile-card {
-      background: var(--card-bg);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      border-radius: 24px;
+      border-radius: 32px;
       padding: 2.25rem;
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
     .profile-header {
       display: flex;
@@ -287,100 +345,97 @@
       gap: 1rem;
     }
     .pfp-large {
-      width: 112px;
-      height: 112px;
+      width: 114px;
+      height: 114px;
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.8), rgba(236, 72, 153, 0.8));
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 2.75rem;
       font-weight: 800;
       overflow: hidden;
-      border: 3px solid var(--primary);
-      box-shadow: 0 0 25px var(--primary-glow);
-      transition: transform 0.3s ease;
-    }
-    .pfp-large:hover { transform: scale(1.05); }
-    .pfp-large img { width: 100%; height: 100%; object-fit: cover; }
-
-    .pfp-buttons {
-      display: flex;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .preset-avatars {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .preset-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.75);
-      font-size: 1.25rem;
-      cursor: pointer;
-      transition: transform 0.2s;
-    }
-    .preset-btn:hover { transform: scale(1.15); border-color: var(--accent); }
-
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-      text-align: left;
-    }
-    .field-group label {
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--muted);
-      letter-spacing: 0.05em;
-    }
-
-    /* GAME ROOM VIEW */
-    #gameView { gap: 1.25rem; }
-
-    .room-topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      background: var(--card-bg);
-      padding: 0.75rem 1.25rem;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-    }
-    .badge {
-      padding: 0.25rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-    .badge.ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
-    .badge.warn { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
-
-    /* Top Stage */
-    .stage-section {
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.65));
-      border: 2px solid rgba(245, 158, 11, 0.5);
-      border-radius: 20px;
-      padding: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-box-shadow: 0 10px 35px rgba(245, 158, 11, 0.12);
+border: 2px solid rgba(255, 255, 255, 0.45);
+box-shadow:
+0 12px 32px rgba(0, 0, 0, 0.45),
+inset 0 2px 4px rgba(255, 255, 255, 0.6);
+}
+.pfp-large img { width: 100%; height: 100%; object-fit: cover; }
+.pfp-buttons, .preset-avatars {
+display: flex;
+gap: 0.6rem;
+flex-wrap: wrap;
+justify-content: center;
+}
+.preset-btn {
+width: 44px;
+height: 44px;
+border-radius: 50%;
+font-size: 1.25rem;
+cursor: pointer;
+color: #fff;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.preset-btn:hover { transform: scale(1.18); }
+.field-group {
+display: flex;
+flex-direction: column;
+gap: 0.45rem;
+}
+.field-group label {
+font-size: 0.78rem;
+font-weight: 700;
+color: var(--muted);
+letter-spacing: 0.06em;
+}
+/* GAME ROOM VIEW */
+#gameView { gap: 1.25rem; }
+.room-topbar {
+display: flex;
+flex-wrap: wrap;
+justify-content: space-between;
+align-items: center;
+gap: 1rem;
+padding: 0.85rem 1.25rem;
+border-radius: 20px;
+}
+.webrtc-drawer {
+border-radius: 22px;
+padding: 1.25rem;
+display: flex;
+flex-direction: column;
+gap: 0.85rem;
+}
+.webrtc-row {
+display: flex;
+gap: 0.6rem;
+flex-wrap: wrap;
+}
+.badge {
+padding: 0.3rem 0.75rem;
+border-radius: 999px;
+font-size: 0.78rem;
+font-weight: 700;
+background: rgba(16, 185, 129, 0.2);
+color: #6ee7b7;
+border: 1px solid rgba(52, 211, 153, 0.45);
+}
+.stage-section {
+border-radius: 26px;
+padding: 1.35rem;
+display: flex;
+flex-direction: column;
+align-items: center;
+border-color: rgba(251, 191, 36, 0.45);
 }
 .stage-label {
-color: var(--accent);
+color: #fcd34d;
 font-weight: 800;
-letter-spacing: 0.08em;
 font-size: 0.85rem;
+letter-spacing: 0.06em;
 margin-bottom: 0.75rem;
 }
 .stage-container {
@@ -388,46 +443,44 @@ width: 100%;
 max-width: 560px;
 aspect-ratio: 16 / 9;
 background: #000;
-border-radius: 14px;
+border-radius: 18px;
 overflow: hidden;
 position: relative;
+border: 1px solid rgba(255, 255, 255, 0.18);
 }
-/* Bottom Contestants */
 .contestants-label {
-font-size: 0.85rem;
+font-size: 0.82rem;
 color: var(--muted);
 font-weight: 700;
-letter-spacing: 0.06em;
+letter-spacing: 0.05em;
 }
 .grid {
 display: grid;
 grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
 gap: 1rem;
 }
-/* Video Card */
 .video-card {
 background: #000;
-border-radius: 14px;
+border-radius: 18px;
 overflow: hidden;
 position: relative;
 aspect-ratio: 16 / 9;
-border: 2px solid var(--border);
-animation: cardPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-transition: border-color 0.25s, transform 0.25s;
+border: 1px solid rgba(255, 255, 255, 0.2);
+animation: cardPop 0.35s ease;
 }
 @keyframes cardPop {
-from { opacity: 0; transform: scale(0.9); }
+from { opacity: 0; transform: scale(0.92); }
 to { opacity: 1; transform: scale(1); }
 }
 .video-card.eliminated {
 border-color: var(--danger);
-animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+animation: shake 0.45s ease;
 }
 @keyframes shake {
-10%, 90% { transform: translate3d(-2px, 0, 0); }
-20%, 80% { transform: translate3d(4px, 0, 0); }
-30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
-40%, 60% { transform: translate3d(6px, 0, 0); }
+10%, 90% { transform: translateX(-3px); }
+20%, 80% { transform: translateX(4px); }
+30%, 50%, 70% { transform: translateX(-6px); }
+40%, 60% { transform: translateX(6px); }
 }
 video {
 width: 100%;
@@ -440,7 +493,7 @@ position: absolute;
 bottom: 0;
 left: 0;
 right: 0;
-padding: 0.5rem 0.75rem;
+padding: 0.55rem 0.8rem;
 background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
 display: flex;
 justify-content: space-between;
@@ -471,7 +524,7 @@ top: 10px;
 left: 10px;
 right: 10px;
 height: 6px;
-background: rgba(255, 255, 255, 0.2);
+background: rgba(255, 255, 255, 0.25);
 border-radius: 999px;
 overflow: hidden;
 }
@@ -485,23 +538,19 @@ transition: width 0.1s ease, background 0.15s ease;
 position: absolute;
 top: 22px;
 right: 10px;
-padding: 0.3rem 0.65rem;
+padding: 0.35rem 0.75rem;
 font-size: 0.75rem;
-border-radius: 8px;
-border: none;
-background: rgba(245, 158, 11, 0.92);
-color: #000;
-font-weight: 800;
+border-radius: 999px;
+color: #fff;
+font-weight: 700;
 cursor: pointer;
 z-index: 5;
-transition: transform 0.2s;
 }
-.stage-btn:hover { transform: scale(1.06); }
 .dq-banner {
 position: absolute;
 inset: 0;
-background: rgba(220, 38, 38, 0.86);
-backdrop-filter: blur(4px);
+background: rgba(220, 38, 38, 0.82);
+backdrop-filter: blur(8px);
 display: flex;
 flex-direction: column;
 justify-content: center;
@@ -510,14 +559,11 @@ text-align: center;
 padding: 1rem;
 font-weight: 900;
 font-size: 1.2rem;
-letter-spacing: 0.05em;
-animation: pageEnter 0.25s ease;
 }
 .dq-reason {
 font-size: 0.85rem;
 font-weight: 500;
 margin-top: 0.35rem;
-opacity: 0.95;
 }
 
 
@@ -528,21 +574,24 @@ Player
 
 Keep a Straight Face.
 Survive the Stage.
-Live WebRTC party game with AI smile detection & black-screen anti-cheat. One takes the stage—everyone else tries not to laugh.
+WebRTC camera & mic party game. One player takes the top stage—everyone below gets disqualified if they smile, laugh, or cover their camera.
 🎙️
 Create Room
-Start a new lobby & invite friends
+Start a new stage & invite a friend
 🚀
 Join Room
-Enter a Room ID to jump in
+Paste an invite code to enter a game
 
-Enter
+Paste Host Invite Code:
+Join Game Room
 ← Back
 Your Profile
 
 P
 📷 New PFP
 Reset
+
+
 😎
 🤡
 🗿
@@ -552,45 +601,52 @@ Reset
 
 DISPLAY NAME
 Save & Return
-Room ID:
-Connecting...
-Copy ID
+● Camera & Laugh Sensors Active
+🔗 Connect Friend (WebRTC)
 
 
-Loading Sensors...
-Reset Round
+Reset Eliminations
+
+Step 1: Copy your Room Invite Code and send it to your friend:
+Copy Code
+Step 2: Paste your friend's Reply Code here to connect cameras & mics:
+Connect
+
+Final Step: Copy this Reply Code and send it back to the host:
+Copy Reply
+
 
 🎤 ON STAGE — MAKE THEM LAUGH (IMMUNE)
 
 😐 CONTESTANTS — SMILE, LAUGH, OR BLACK SCREEN = DISQUALIFIED
-import { FaceLandmarker, FilesetResolver } from "jsdelivr.net";
-// --- Profile State (Saved in localStorage) ---
-let userProfile = {
+// --- Interactive Liquid Glass Specular Cursor Tracking ---
+document.addEventListener("pointermove", function (e) {
+var glassElements = document.querySelectorAll(".liquid-glass");
+for (var i = 0; i < glassElements.length; i++) {
+var rect = glassElements[i].getBoundingClientRect();
+var x = ((e.clientX - rect.left) / rect.width) * 100;
+var y = ((e.clientY - rect.top) / rect.height) * 100;
+glassElements[i].style.setProperty("--mx", x + "%");
+glassElements[i].style.setProperty("--my", y + "%");
+}
+});
+// --- 1. Profile State ---
+var userProfile = {
 name: localStorage.getItem("tntl_name") || "Player",
 pfp: localStorage.getItem("tntl_pfp") || ""
 };
-let previousView = "homeView";
-// --- Game & WebRTC State ---
-let peer = null;
-let myStream = null;
-let myId = null;
-let isHost = false;
-let stagePeerId = null;
-let faceLandmarker = null;
-let isEliminated = false;
-let eliminationReason = "";
-let blackFramesCount = 0;
-const players = new Map();
-// --- Navigation & Profile UI ---
-const views = ["homeView", "profileView", "gameView"];
+var previousView = "homeView";
 function switchView(viewId) {
-views.forEach((v) => document.getElementById(v).classList.remove("active"));
+var all = ["homeView", "profileView", "gameView"];
+for (var i = 0; i < all.length; i++) {
+document.getElementById(all[i]).classList.remove("active");
+}
 document.getElementById(viewId).classList.add("active");
 }
-function renderAvatarElement(el, profile) {
+function renderAvatar(el, profile) {
 el.innerHTML = "";
-if (profile.pfp && profile.pfp.startsWith("data:image")) {
-const img = document.createElement("img");
+if (profile.pfp && profile.pfp.indexOf("data:image") === 0) {
+var img = document.createElement("img");
 img.src = profile.pfp;
 el.appendChild(img);
 } else if (profile.pfp) {
@@ -601,391 +657,396 @@ el.textContent = (profile.name || "P").charAt(0).toUpperCase();
 }
 function syncProfileUI() {
 document.getElementById("navUsername").textContent = userProfile.name;
-renderAvatarElement(document.getElementById("navAvatar"), userProfile);
-renderAvatarElement(document.getElementById("profileLargeAvatar"), userProfile);
+renderAvatar(document.getElementById("navAvatar"), userProfile);
+renderAvatar(document.getElementById("profileLargeAvatar"), userProfile);
 document.getElementById("profileNameInput").value = userProfile.name;
-if (myId && players.has(myId)) {
-const me = players.get(myId);
-me.name = userProfile.name + " (You)";
-me.pfp = userProfile.pfp;
-broadcast({ type: "PROFILE_UPDATE", name: userProfile.name, pfp: userProfile.pfp });
+if (players.local) {
+players.local.name = userProfile.name + " (You)";
+players.local.pfp = userProfile.pfp;
+sendData({ type: "PROFILE", name: userProfile.name, pfp: userProfile.pfp });
 renderBoard();
 }
 }
-syncProfileUI();
-document.getElementById("openProfileBtn").onclick = () => {
-const current = views.find((v) => document.getElementById(v).classList.contains("active"));
-if (current && current !== "profileView") previousView = current;
+document.getElementById("openProfileBtn").onclick = function () {
+var all = ["homeView", "profileView", "gameView"];
+for (var i = 0; i < all.length; i++) {
+if (document.getElementById(all[i]).classList.contains("active") && all[i] !== "profileView") {
+previousView = all[i];
+}
+}
 switchView("profileView");
 };
-document.getElementById("profileBackBtn").onclick = () => switchView(previousView);
-document.getElementById("logoHomeBtn").onclick = () => {
-if (!peer) switchView("homeView");
+document.getElementById("profileBackBtn").onclick = function () {
+switchView(previousView);
 };
-document.getElementById("pfpUploadInput").onchange = (e) => {
-const file = e.target.files[0];
+document.getElementById("logoHomeBtn").onclick = function () {
+if (!localStream) switchView("homeView");
+};
+document.getElementById("pfpUploadInput").onchange = function (e) {
+var file = e.target.files[0];
 if (!file) return;
-const reader = new FileReader();
-reader.onload = () => {
-const img = new Image();
-img.onload = () => {
-const c = document.createElement("canvas");
-c.width = 128;
-c.height = 128;
-c.getContext("2d").drawImage(img, 0, 0, 128, 128);
+var reader = new FileReader();
+reader.onload = function () {
+var img = new Image();
+img.onload = function () {
+var c = document.createElement("canvas");
+c.width = 120;
+c.height = 120;
+c.getContext("2d").drawImage(img, 0, 0, 120, 120);
 userProfile.pfp = c.toDataURL("image/jpeg", 0.8);
-renderAvatarElement(document.getElementById("profileLargeAvatar"), userProfile);
+renderAvatar(document.getElementById("profileLargeAvatar"), userProfile);
 };
 img.src = reader.result;
 };
 reader.readAsDataURL(file);
 };
-document.getElementById("clearPfpBtn").onclick = () => {
+document.getElementById("clearPfpBtn").onclick = function () {
 userProfile.pfp = "";
-renderAvatarElement(document.getElementById("profileLargeAvatar"), userProfile);
+renderAvatar(document.getElementById("profileLargeAvatar"), userProfile);
 };
-document.querySelectorAll(".preset-btn").forEach((btn) => {
-btn.onclick = () => {
-userProfile.pfp = btn.dataset.emoji;
-renderAvatarElement(document.getElementById("profileLargeAvatar"), userProfile);
+var presets = document.querySelectorAll(".preset-btn");
+for (var i = 0; i < presets.length; i++) {
+presets[i].onclick = function () {
+userProfile.pfp = this.getAttribute("data-emoji");
+renderAvatar(document.getElementById("profileLargeAvatar"), userProfile);
 };
-});
-document.getElementById("saveProfileBtn").onclick = () => {
-const newName = document.getElementById("profileNameInput").value.trim() || "Player";
-userProfile.name = newName;
+}
+document.getElementById("saveProfileBtn").onclick = function () {
+userProfile.name = document.getElementById("profileNameInput").value.trim() || "Player";
 localStorage.setItem("tntl_name", userProfile.name);
 localStorage.setItem("tntl_pfp", userProfile.pfp);
 syncProfileUI();
 switchView(previousView);
 };
-// --- Landing Page Actions ---
-document.getElementById("bigJoinToggleBtn").onclick = () => {
-const box = document.getElementById("joinBox");
-box.classList.toggle("visible");
-if (box.classList.contains("visible")) {
-document.getElementById("roomInput").focus();
-}
+// --- 2. WebRTC & Game State ---
+var localStream = null;
+var pc = null;
+var dataChannel = null;
+var stageOwner = "local";
+var isEliminated = false;
+var eliminationReason = "";
+var blackFrames = 0;
+var prevFrameData = null;
+var players = {
+local: null,
+remote: null
 };
-document.getElementById("bigCreateBtn").onclick = async () => {
-try {
-await startLocalMedia();
-isHost = true;
-switchView("gameView");
-document.getElementById("resetRoundBtn").style.display = "inline-flex";
-setupPeer();
-} catch (err) {
-alert("Camera & microphone permissions are required to play.");
-}
+syncProfileUI();
+document.getElementById("bigJoinToggleBtn").onclick = function () {
+document.getElementById("joinBox").classList.toggle("visible");
 };
-document.getElementById("confirmJoinBtn").onclick = async () => {
-const targetRoom = document.getElementById("roomInput").value.trim();
-if (!targetRoom) return alert("Please paste a Room ID first!");
-try {
-await startLocalMedia();
-isHost = false;
-switchView("gameView");
-setupPeer(targetRoom);
-} catch (err) {
-alert("Camera & microphone permissions are required to play.");
-}
+document.getElementById("toggleInviteBtn").onclick = function () {
+var d = document.getElementById("webrtcDrawer");
+d.style.display = d.style.display === "none" ? "flex" : "none";
 };
-document.getElementById("copyBtn").onclick = () => {
-const idText = document.getElementById("myRoomId").textContent;
-navigator.clipboard.writeText(idText);
-const btn = document.getElementById("copyBtn");
-btn.textContent = "Copied!";
-setTimeout(() => (btn.textContent = "Copy ID"), 1500);
-};
-document.getElementById("resetRoundBtn").onclick = () => {
-resetSelf();
-players.forEach((p) => { p.eliminated = false; p.reason = ""; });
-broadcast({ type: "RESET_ALL" });
-renderBoard();
-};
-// --- Initialize MediaPipe Face Landmarker ---
-const aiStatusEl = document.getElementById("aiStatus");
-async function initFaceAI() {
-try {
-const vision = await FilesetResolver.forVisionTasks(
-"jsdelivr.net"
-);
-faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-baseOptions: {
-modelAssetPath: "googleapis.com",
-delegate: "GPU"
-},
-outputFaceBlendshapes: true,
-runningMode: "VIDEO",
-numFaces: 1
-});
-aiStatusEl.textContent = "Sensors Active";
-aiStatusEl.className = "badge ok";
-} catch (err) {
-console.error(err);
-aiStatusEl.textContent = "Face AI Unavailable";
-}
-}
-initFaceAI();
-async function startLocalMedia() {
-if (myStream) return myStream;
-myStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-return myStream;
-}
-// --- WebRTC PeerJS Logic ---
-function setupPeer(hostIdToConnect = null) {
-peer = new Peer();
-peer.on("open", (id) => {
-myId = id;
-document.getElementById("myRoomId").textContent = isHost ? id : hostIdToConnect;
-players.set(myId, {
+async function initMedia() {
+if (localStream) return localStream;
+localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+players.local = {
 name: userProfile.name + " (You)",
 pfp: userProfile.pfp,
-stream: myStream,
+stream: localStream,
 eliminated: false,
 reason: ""
+};
+return localStream;
+}
+function createPeerConnection() {
+pc = new RTCPeerConnection({
+iceServers: [{ urls: "stun:google.com" }]
 });
-if (isHost) {
-stagePeerId = myId;
+localStream.getTracks().forEach(function (track) {
+pc.addTrack(track, localStream);
+});
+pc.ontrack = function (event) {
+if (!players.remote) {
+players.remote = {
+name: "Friend",
+pfp: "",
+stream: event.streams[0],
+eliminated: false,
+reason: ""
+};
 } else {
-connectToPeer(hostIdToConnect);
+players.remote.stream = event.streams[0];
 }
 renderBoard();
-startSensorLoop();
-});
-peer.on("connection", (conn) => setupDataConnection(conn));
-peer.on("call", (call) => {
-call.answer(myStream);
-call.on("stream", (remoteStream) => {
-const p = players.get(call.peer) || { name: "Player", pfp: "", eliminated: false, reason: "" };
-p.stream = remoteStream;
-p.call = call;
-players.set(call.peer, p);
-renderBoard();
-});
-});
+};
+pc.ondatachannel = function (event) {
+setupDataChannel(event.channel);
+};
 }
-function connectToPeer(targetId) {
-if (targetId === myId || players.has(targetId)) return;
-const conn = peer.connect(targetId, { reliable: true });
-setupDataConnection(conn);
-const call = peer.call(targetId, myStream);
-call.on("stream", (remoteStream) => {
-const p = players.get(targetId) || { name: "Player", pfp: "", eliminated: false, reason: "" };
-p.stream = remoteStream;
-p.call = call;
-players.set(targetId, p);
-renderBoard();
-});
-}
-function setupDataConnection(conn) {
-conn.on("open", () => {
-const p = players.get(conn.peer) || { name: "Player", pfp: "", eliminated: false, reason: "" };
-p.conn = conn;
-players.set(conn.peer, p);
-conn.send({
-type: "HELLO",
+function setupDataChannel(channel) {
+dataChannel = channel;
+dataChannel.onopen = function () {
+sendData({
+type: "PROFILE",
 name: userProfile.name,
 pfp: userProfile.pfp,
-eliminated: isEliminated,
-reason: eliminationReason,
-stagePeerId: isHost ? stagePeerId : null,
-peerList: isHost ? Array.from(players.keys()) : []
+stageOwner: stageOwner === "local" ? "remote" : "local"
 });
-});
-conn.on("data", (data) => {
-if (data.type === "HELLO") {
-const p = players.get(conn.peer) || {};
-p.name = data.name;
-p.pfp = data.pfp;
-p.eliminated = data.eliminated;
-p.reason = data.reason;
-players.set(conn.peer, p);
-if (data.stagePeerId) stagePeerId = data.stagePeerId;
-if (data.peerList && data.peerList.length) {
-data.peerList.forEach((pid) => {
-if (pid !== myId && !players.has(pid)) connectToPeer(pid);
-});
-}
+};
+dataChannel.onmessage = function (event) {
+var msg = JSON.parse(event.data);
+if (msg.type === "PROFILE" && players.remote) {
+players.remote.name = msg.name;
+players.remote.pfp = msg.pfp;
+if (msg.stageOwner) stageOwner = msg.stageOwner;
 renderBoard();
 }
-if (data.type === "PROFILE_UPDATE") {
-const p = players.get(conn.peer);
-if (p) {
-p.name = data.name;
-p.pfp = data.pfp;
+if (msg.type === "STAGE") {
+stageOwner = msg.target === "local" ? "remote" : "local";
+if (stageOwner === "local") resetSelf();
 renderBoard();
 }
-}
-if (data.type === "SET_STAGE") {
-stagePeerId = data.peerId;
-if (stagePeerId === myId) resetSelf();
+if (msg.type === "ELIMINATED" && players.remote) {
+players.remote.eliminated = true;
+players.remote.reason = msg.reason;
 renderBoard();
 }
-if (data.type === "ELIMINATED") {
-const p = players.get(conn.peer);
-if (p) {
-p.eliminated = true;
-p.reason = data.reason;
-renderBoard();
-}
-}
-if (data.type === "RESET_ALL") {
+if (msg.type === "RESET") {
 resetSelf();
-players.forEach((p) => { p.eliminated = false; p.reason = ""; });
+if (players.remote) {
+players.remote.eliminated = false;
+players.remote.reason = "";
+}
 renderBoard();
 }
-});
-conn.on("close", () => {
-players.delete(conn.peer);
-if (stagePeerId === conn.peer) stagePeerId = myId;
+};
+}
+function sendData(obj) {
+if (dataChannel && dataChannel.readyState === "open") {
+dataChannel.send(JSON.stringify(obj));
+}
+}
+// CREATE ROOM (HOST)
+document.getElementById("bigCreateBtn").onclick = async function () {
+try {
+await initMedia();
+stageOwner = "local";
+switchView("gameView");
+document.getElementById("hostSignalArea").style.display = "block";
 renderBoard();
-});
+startSensors();
+createPeerConnection();
+setupDataChannel(pc.createDataChannel("game"));
+var offer = await pc.createOffer();
+await pc.setLocalDescription(offer);
+pc.onicecandidate = function (e) {
+if (!e.candidate) {
+document.getElementById("hostOfferBox").value = btoa(JSON.stringify(pc.localDescription));
 }
-function broadcast(msg) {
-players.forEach((p) => {
-if (p.conn && p.conn.open) p.conn.send(msg);
-});
+};
+} catch (err) {
+alert("Please allow camera and microphone access to start a room.");
 }
-function setStage(peerId) {
-stagePeerId = peerId;
-if (stagePeerId === myId) resetSelf();
-broadcast({ type: "SET_STAGE", peerId });
+};
+document.getElementById("copyHostOfferBtn").onclick = function () {
+var box = document.getElementById("hostOfferBox");
+box.select();
+navigator.clipboard.writeText(box.value);
+this.textContent = "Copied!";
+};
+document.getElementById("acceptAnswerBtn").onclick = async function () {
+try {
+var raw = document.getElementById("hostAnswerInput").value.trim();
+var desc = JSON.parse(atob(raw));
+await pc.setRemoteDescription(desc);
+document.getElementById("webrtcDrawer").style.display = "none";
+} catch (err) {
+alert("Invalid Reply Code. Make sure you copied the full code.");
+}
+};
+// JOIN ROOM (GUEST)
+document.getElementById("confirmJoinBtn").onclick = async function () {
+var rawOffer = document.getElementById("joinOfferInput").value.trim();
+if (!rawOffer) return alert("Paste the host's invite code first.");
+try {
+await initMedia();
+stageOwner = "remote";
+switchView("gameView");
+document.getElementById("guestSignalArea").style.display = "block";
 renderBoard();
+startSensors();
+createPeerConnection();
+var offerDesc = JSON.parse(atob(rawOffer));
+await pc.setRemoteDescription(offerDesc);
+var answer = await pc.createAnswer();
+await pc.setLocalDescription(answer);
+pc.onicecandidate = function (e) {
+if (!e.candidate) {
+document.getElementById("guestAnswerBox").value = btoa(JSON.stringify(pc.localDescription));
 }
+};
+} catch (err) {
+alert("Could not join room. Check camera permissions and invite code.");
+}
+};
+document.getElementById("copyGuestAnswerBtn").onclick = function () {
+var box = document.getElementById("guestAnswerBox");
+box.select();
+navigator.clipboard.writeText(box.value);
+this.textContent = "Copied!";
+};
+document.getElementById("resetRoundBtn").onclick = function () {
+resetSelf();
+if (players.remote) {
+players.remote.eliminated = false;
+players.remote.reason = "";
+}
+sendData({ type: "RESET" });
+renderBoard();
+};
 function eliminateSelf(reason) {
-if (isEliminated || stagePeerId === myId) return;
+if (isEliminated || stageOwner === "local") return;
 isEliminated = true;
 eliminationReason = reason;
-const me = players.get(myId);
-if (me) {
-me.eliminated = true;
-me.reason = reason;
+if (players.local) {
+players.local.eliminated = true;
+players.local.reason = reason;
 }
-broadcast({ type: "ELIMINATED", reason });
+sendData({ type: "ELIMINATED", reason: reason });
 renderBoard();
 }
 function resetSelf() {
 isEliminated = false;
 eliminationReason = "";
-blackFramesCount = 0;
-const me = players.get(myId);
-if (me) {
-me.eliminated = false;
-me.reason = "";
+blackFrames = 0;
+if (players.local) {
+players.local.eliminated = false;
+players.local.reason = "";
 }
 }
-// --- Render Stage & Contestant Grid ---
-const stageSlot = document.getElementById("stageSlot");
-const contestantsGrid = document.getElementById("contestantsGrid");
+// --- 3. Render Stage & Contestants ---
 function renderBoard() {
+var stageSlot = document.getElementById("stageSlot");
+var grid = document.getElementById("contestantsGrid");
 stageSlot.innerHTML = "";
-contestantsGrid.innerHTML = "";
-players.forEach((player, pid) => {
-const card = createVideoCard(pid, player, pid === stagePeerId);
-if (pid === stagePeerId) {
+grid.innerHTML = "";
+["local", "remote"].forEach(function (key) {
+var p = players[key];
+if (!p) return;
+var onStage = stageOwner === key;
+var card = buildVideoCard(key, p, onStage);
+if (onStage) {
 stageSlot.appendChild(card);
 } else {
-contestantsGrid.appendChild(card);
+grid.appendChild(card);
 }
 });
 }
-function createVideoCard(pid, player, isOnStage) {
-const card = document.createElement("div");
-card.className = "video-card" + (player.eliminated && !isOnStage ? " eliminated" : "");
-const video = document.createElement("video");
+function buildVideoCard(key, player, onStage) {
+var card = document.createElement("div");
+card.className = "video-card" + (player.eliminated && !onStage ? " eliminated" : "");
+var video = document.createElement("video");
 video.autoplay = true;
 video.playsInline = true;
-if (pid === myId) {
+if (key === "local") {
 video.muted = true;
 video.id = "localVideoEl";
 }
 if (player.stream) video.srcObject = player.stream;
 card.appendChild(video);
-if (pid === myId && !isOnStage) {
-const meter = document.createElement("div");
+if (key === "local" && !onStage) {
+var meter = document.createElement("div");
 meter.className = "meter-bar";
-meter.innerHTML = <div class="meter-fill" id="smileMeterFill"></div>;
+meter.innerHTML = '';
 card.appendChild(meter);
 }
-if (!isOnStage) {
-const btn = document.createElement("button");
-btn.className = "stage-btn";
-btn.textContent = "🎤 Take Stage";
-btn.onclick = () => setStage(pid);
-card.appendChild(btn);
+if (!onStage) {
+var stageBtn = document.createElement("button");
+stageBtn.type = "button";
+stageBtn.className = "stage-btn liquid-glass";
+stageBtn.textContent = "🎤 Take Stage";
+stageBtn.onclick = function () {
+stageOwner = key;
+if (key === "local") resetSelf();
+sendData({ type: "STAGE", target: key });
+renderBoard();
+};
+card.appendChild(stageBtn);
 }
-const info = document.createElement("div");
+var info = document.createElement("div");
 info.className = "overlay-info";
-const tag = document.createElement("div");
+var tag = document.createElement("div");
 tag.className = "player-tag";
-const miniPfp = document.createElement("span");
+var miniPfp = document.createElement("span");
 miniPfp.className = "mini-pfp";
-renderAvatarElement(miniPfp, player);
-const nameSpan = document.createElement("span");
+renderAvatar(miniPfp, player);
+var nameSpan = document.createElement("span");
 nameSpan.textContent = player.name;
 tag.appendChild(miniPfp);
 tag.appendChild(nameSpan);
-const statusSpan = document.createElement("span");
-statusSpan.textContent = isOnStage ? "⭐ STAGE" : player.eliminated ? "❌ OUT" : "😐 IN";
+var status = document.createElement("span");
+status.textContent = onStage ? "⭐ STAGE" : player.eliminated ? "❌ OUT" : "😐 IN";
 info.appendChild(tag);
-info.appendChild(statusSpan);
+info.appendChild(status);
 card.appendChild(info);
-if (player.eliminated && !isOnStage) {
-const dq = document.createElement("div");
+if (player.eliminated && !onStage) {
+var dq = document.createElement("div");
 dq.className = "dq-banner";
-dq.innerHTML = DISQUALIFIED<div class="dq-reason">${player.reason}</div>;
+dq.innerHTML = 'DISQUALIFIED' + player.reason + '';
 card.appendChild(dq);
 }
 return card;
 }
-// --- Camera Sensors: Smile/Laugh + Black Screen Detection ---
-const canvas = document.getElementById("brightnessCanvas");
-const ctx = canvas.getContext("2d", { willReadFrequently: true });
-function startSensorLoop() {
-let lastVideoTime = -1;
-function detectLoop() {
-const videoEl = document.getElementById("localVideoEl");
-if (videoEl && videoEl.readyState >= 2 && stagePeerId !== myId && !isEliminated) {
-// 1. Black screen / covered lens check
+// --- 4. Built-in Camera & Audio Laugh/Smile + Black Screen Sensors ---
+function startSensors() {
+var canvas = document.getElementById("sensorCanvas");
+var ctx = canvas.getContext("2d", { willReadFrequently: true });
+var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+var micSource = audioCtx.createMediaStreamSource(localStream);
+var analyser = audioCtx.createAnalyser();
+analyser.fftSize = 256;
+micSource.connect(analyser);
+var audioData = new Uint8Array(analyser.frequencyBinCount);
+function loop() {
+var videoEl = document.getElementById("localVideoEl");
+if (videoEl && videoEl.readyState >= 2 && stageOwner !== "local" && !isEliminated) {
 ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-const frame = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-let totalBrightness = 0;
-for (let i = 0; i < frame.length; i += 4) {
-totalBrightness += (frame[i] + frame[i + 1] + frame[i + 2]) / 3;
+var imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+// A. Black-screen / covered camera sensor
+var brightnessSum = 0;
+for (var i = 0; i < imgData.length; i += 4) {
+brightnessSum += (imgData[i] + imgData[i + 1] + imgData[i + 2]) / 3;
 }
-const avgBrightness = totalBrightness / (canvas.width * canvas.height);
-if (avgBrightness < 12) {
-blackFramesCount++;
-if (blackFramesCount > 30) {
-eliminateSelf("Camera went black / covered!");
+var avgBrightness = brightnessSum / (canvas.width * canvas.height);
+if (avgBrightness < 14) {
+blackFrames++;
+if (blackFrames > 25) {
+eliminateSelf("Camera went black or covered!");
 }
 } else {
-blackFramesCount = 0;
+blackFrames = 0;
 }
-// 2. MediaPipe Smile & Laugh Detection
-if (faceLandmarker && videoEl.currentTime !== lastVideoTime) {
-lastVideoTime = videoEl.currentTime;
-const results = faceLandmarker.detectForVideo(videoEl, performance.now());
-if (results.faceBlendshapes && results.faceBlendshapes.length > 0) {
-const categories = results.faceBlendshapes[0].categories;
-const smileL = categories.find((c) => c.categoryName === "mouthSmileLeft")?.score || 0;
-const smileR = categories.find((c) => c.categoryName === "mouthSmileRight")?.score || 0;
-const smileScore = (smileL + smileR) / 2;
-const fill = document.getElementById("smileMeterFill");
+// B. Facial movement + mic laugh burst sensor
+var motionScore = 0;
+if (prevFrameData) {
+for (var y = 18; y < 48; y++) {
+for (var x = 24; x < 56; x++) {
+var idx = (y * canvas.width + x) * 4;
+var diff = Math.abs(imgData[idx] - prevFrameData[idx]);
+if (diff > 28) motionScore++;
+}
+}
+}
+prevFrameData = new Uint8ClampedArray(imgData);
+analyser.getByteFrequencyData(audioData);
+var volSum = 0;
+for (var j = 0; j < audioData.length; j++) volSum += audioData[j];
+var avgVol = volSum / audioData.length;
+var combined = Math.min(100, Math.round((motionScore / 140) * 65 + (avgVol / 45) * 60));
+var fill = document.getElementById("laughMeterFill");
 if (fill) {
-const pct = Math.min(100, Math.round((smileScore / 0.55) * 100));
-fill.style.width = pct + "%";
-fill.style.background = pct > 75 ? "#ef4444" : pct > 45 ? "#f59e0b" : "#10b981";
+fill.style.width = combined + "%";
+fill.style.background = combined > 75 ? "#ef4444" : combined > 45 ? "#f59e0b" : "#10b981";
 }
-if (smileScore > 0.55) {
-eliminateSelf("Caught smiling / laughing!");
-}
+if (combined >= 92) {
+eliminateSelf("Caught smiling or laughing!");
 }
 }
+requestAnimationFrame(loop);
 }
-requestAnimationFrame(detectLoop);
+requestAnimationFrame(loop);
 }
-requestAnimationFrame(detectLoop);
-}
-
 
