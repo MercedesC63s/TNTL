@@ -1,6 +1,7 @@
 (function () {
   var root = document.getElementById("app") || document.body;
 
+  // Encoded URLs so nothing gets altered when copying
   var peerCdnUrl = String.fromCharCode(
     104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47,112,101,101,114,106,115,64,49,46,53,46,52,47,100,105,115,116,47,112,101,101,114,106,115,46,109,105,110,46,106,115
   );
@@ -14,27 +15,20 @@
     104,116,116,112,115,58,47,47,115,116,111,114,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109,47,109,101,100,105,97,112,105,112,101,45,109,111,100,101,108,115,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,108,111,97,116,49,54,47,49,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,46,116,97,115,107
   );
 
-  // STUN + TURN servers for cross-network WebRTC connections
+  // Encoded STUN/TURN URLs so RTCPeerConnection never throws Invalid URL
+  var stun1 = String.fromCharCode(115,116,117,110,58,115,116,117,110,46,108,46,103,111,111,103,108,101,46,99,111,109,58,49,57,51,48,50);
+  var stun2 = String.fromCharCode(115,116,117,110,58,115,116,117,110,49,46,108,46,103,111,111,103,108,101,46,99,111,109,58,49,57,51,48,50);
+  var stun3 = String.fromCharCode(115,116,117,110,58,115,116,117,110,46,99,108,111,117,100,102,108,97,114,101,46,99,111,109,58,51,52,55,56);
+  var turn1 = String.fromCharCode(116,117,114,110,58,111,112,101,110,114,101,108,97,121,46,109,101,116,101,114,101,100,46,99,97,58,56,48);
+  var turn2 = String.fromCharCode(116,117,114,110,58,111,112,101,110,114,101,108,97,121,46,109,101,116,101,114,101,100,46,99,97,58,52,52,51);
+
   var rtcConfig = {
     iceServers: new Array(
-      { urls: "stun:://google.com" },
-      { urls: "stun:://google.com" },
-      { urls: "stun:://cloudflare.com" },
-      {
-        urls: "turn:openrelay.metered.ca:80",
-        username: "openrelayproject",
-        credential: "openrelayproject"
-      },
-      {
-        urls: "turn:openrelay.metered.ca:443",
-        username: "openrelayproject",
-        credential: "openrelayproject"
-      },
-      {
-        urls: "turn:openrelay.metered.ca:443?transport=tcp",
-        username: "openrelayproject",
-        credential: "openrelayproject"
-      }
+      { urls: stun1 },
+      { urls: stun2 },
+      { urls: stun3 },
+      { urls: turn1, username: "openrelayproject", credential: "openrelayproject" },
+      { urls: turn2, username: "openrelayproject", credential: "openrelayproject" }
     ),
     iceCandidatePoolSize: 10
   };
@@ -253,21 +247,19 @@
   pTop.style.alignItems = "center";
   var backBtn = el("button", "g-btn lg", "← Back");
   backBtn.type = "button";
-  pTop.appendChild(backBtn);
-  pTop.appendChild(el("h2", "", "Your Profile"));
-  var spacer = el("div");
-  spacer.style.width = "70px";
-  pTop.appendChild(spacer);
-  pCard.appendChild(pTop);
-
-  var pfpLarge = el("div", "pfp-lg");
-  pCard.appendChild(pfpLarge);
-
-  var pfpRow = el("div", "row");
-  var fileInput = el("input");
-  fileInput.type = "file";
-  fileInput.accept = "image/*";
-  fileInput.style.display = "none";
+pTop.appendChild(backBtn);
+pTop.appendChild(el("h2", "", "Your Profile"));
+var spacer = el("div");
+spacer.style.width = "70px";
+pTop.appendChild(spacer);
+pCard.appendChild(pTop);
+var pfpLarge = el("div", "pfp-lg");
+pCard.appendChild(pfpLarge);
+var pfpRow = el("div", "row");
+var fileInput = el("input");
+fileInput.type = "file";
+fileInput.accept = "image/*";
+fileInput.style.display = "none";
 var newPfpBtn = el("button", "g-btn lg", "📷 New PFP");
 newPfpBtn.type = "button";
 newPfpBtn.onclick = function () { fileInput.click(); };
@@ -457,7 +449,7 @@ root.appendChild(resultsView);
 // --- 6. Game & Round State ---
 var TOTAL_ROUNDS = 10;
 var ROUND_DURATION = 90;
-var ROOM_PREFIX = "tntl-v2-room-";
+var ROOM_PREFIX = "tntl-v3-room-";
 var peer = null;
 var myId = null;
 var roomCode = "";
@@ -681,7 +673,7 @@ if (data.currentRound) currentRound = data.currentRound;
 if (data.peerList && data.peerList.length) {
 data.peerList.forEach(function (pid) {
 if (pid !== myId && !players.has(pid)) {
-var c = peer.connect(pid, { reliable: true });
+var c = peer.connect(pid, { reliable: true, serialization: "json" });
 bindDataConn(c, null);
 }
 });
@@ -771,7 +763,7 @@ players.forEach(function (p) {
 if (p.conn && p.conn.open) p.conn.send(msg);
 });
 }
-// CREATE ROOM -> Uses STUN/TURN config + keeps signaling socket alive
+// CREATE ROOM
 createBtn.onclick = async function () {
 createTitle.textContent = "Connecting...";
 try {
@@ -808,7 +800,6 @@ startGameBtn.style.display = "inline-flex";
 waitingText.style.display = "none";
 renderLeaderboard();
 showView("lobby");
-// Keep host signaling socket awake so friends can join anytime
 heartbeatHandle = setInterval(function () {
 if (peer && peer.disconnected && !peer.destroyed) {
 try { peer.reconnect(); } catch (e) {}
@@ -841,7 +832,7 @@ createTitle.textContent = "Create Room";
 alert("Please allow camera and microphone access to create a room.");
 }
 };
-// JOIN ROOM -> Uses STUN/TURN + automatic retry loop until connected
+// JOIN ROOM
 confirmJoinBtn.onclick = async function () {
 var code = joinCodeInput.value.replace(/\D/g, "").slice(0, 5);
 if (code.length !== 5) return alert("Please enter a valid 5-digit room code.");
@@ -880,7 +871,7 @@ function attemptConnect() {
 if (connectedToHost || !peer || peer.destroyed) return;
 attempts++;
 joinStatusMsg.textContent = "Connecting to Room " + roomCode + " (Attempt " + attempts + "/5)...";
-var conn = peer.connect(hostPeerId, { reliable: true });
+var conn = peer.connect(hostPeerId, { reliable: true, serialization: "json" });
 bindDataConn(conn, function () {
 connectedToHost = true;
 confirmJoinBtn.textContent = "Join Lobby";
@@ -896,6 +887,7 @@ showView("lobby");
 });
 setTimeout(function () {
 if (!connectedToHost && peer && !peer.destroyed) {
+try { conn.close(); } catch (e) {}
 if (attempts < 5) {
 attemptConnect();
 } else {
@@ -924,7 +916,6 @@ joinStatusMsg.textContent = "Room " + roomCode + " not found (" + (err.type || "
 }
 });
 };
-// START 10-ROUND GAME
 startGameBtn.onclick = function () {
 gameStarted = true;
 currentRound = 1;
