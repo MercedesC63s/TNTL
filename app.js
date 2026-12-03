@@ -1,6 +1,45 @@
 (function () {
   var root = document.getElementById("app") || document.body;
 
+  // Automatic multi-CDN PeerJS loader with Promise awaiter
+  var peerLoadPromise = null;
+  function ensurePeerLoaded() {
+    if (window.Peer) return Promise.resolve(window.Peer);
+    if (peerLoadPromise) return peerLoadPromise;
+
+    peerLoadPromise = new Promise(function (resolve, reject) {
+      var urls = new Array(
+        "https://" + "cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+        "https://" + "://unpkg.com"
+      );
+
+      function tryLoad(index) {
+        if (window.Peer) return resolve(window.Peer);
+        if (index >= urls.length) {
+          peerLoadPromise = null;
+          return reject(new Error("Could not load PeerJS"));
+        }
+        var s = document.createElement("script");
+        s.src = urls.at(index);
+        s.onload = function () {
+          if (window.Peer) resolve(window.Peer);
+          else tryLoad(index + 1);
+        };
+        s.onerror = function () {
+          tryLoad(index + 1);
+        };
+        document.head.appendChild(s);
+      }
+
+      tryLoad(0);
+    });
+
+    return peerLoadPromise;
+  }
+
+  // Preload PeerJS right away in the background
+  ensurePeerLoaded().catch(function () {});
+
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -17,7 +56,7 @@
   document.addEventListener("pointermove", function (e) {
     var items = document.querySelectorAll(".lg");
     for (var i = 0; i < items.length; i++) {
-      var item = items[i];
+      var item = items.item(i);
       var r = item.getBoundingClientRect();
       item.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100) + "%");
       item.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100) + "%");
@@ -26,10 +65,10 @@
 
   // Random Name Generator (never defaults to "Player")
   function generateRandomName() {
-    var adj = ["Silent", "Stoic", "Chill", "Stone", "Sneaky", "Cosmic", "Frosty", "Swift", "Shadow", "Iron"];
-    var noun = ["Fox", "Panda", "Falcon", "Otter", "Tiger", "Koala", "Wolf", "Lynx", "Badger", "Viper"];
-    var a = adj[Math.floor(Math.random() * adj.length)];
-    var n = noun[Math.floor(Math.random() * noun.length)];
+    var adj = new Array("Silent", "Stoic", "Chill", "Stone", "Sneaky", "Cosmic", "Frosty", "Swift", "Shadow", "Iron");
+    var noun = new Array("Fox", "Panda", "Falcon", "Otter", "Tiger", "Koala", "Wolf", "Lynx", "Badger", "Viper");
+    var a = adj.at(Math.floor(Math.random() * adj.length));
+    var n = noun.at(Math.floor(Math.random() * noun.length));
     var num = Math.floor(10 + Math.random() * 89);
     return a + n + num;
   }
@@ -118,7 +157,8 @@
   var createBtn = el("button", "big-btn lg");
   createBtn.type = "button";
   createBtn.appendChild(el("span", "big-icon", "🎙️"));
-  createBtn.appendChild(el("span", "big-title", "Create Room"));
+  var createTitle = el("span", "big-title", "Create Room");
+  createBtn.appendChild(createTitle);
   createBtn.appendChild(el("span", "big-desc", "Enable mic & camera and host a 5-digit room"));
 
   var joinToggleBtn = el("button", "big-btn lg");
@@ -185,7 +225,7 @@
   pCard.appendChild(pfpRow);
 
   var emojiRow = el("div", "row");
-  ["😎", "🤡", "🗿", "🐸", "👾", "🦊"].forEach(function (em) {
+  new Array("😎", "🤡", "🗿", "🐸", "👾", "🦊").forEach(function (em) {
     var eb = el("button", "emoji-btn lg", em);
     eb.type = "button";
     eb.onclick = function () {
@@ -245,38 +285,34 @@
   lobbyCard.appendChild(lbHeader);
 
   var lbList = el("div", "lb-list");
-  lobbyCard.appendChild(lbList);
-
-  var lobbyActions = el("div", "row");
-  var startGameBtn = el("button", "g-btn lg tinted", "▶ Start Game");
-  startGameBtn.type = "button";
-  startGameBtn.style.display = "none";
-  var waitingText = el("span", "", "Waiting for host to start the game...");
-  waitingText.style.color = "var(--muted)";
-  waitingText.style.fontSize = "0.9rem";
-  waitingText.style.display = "none";
-  lobbyActions.appendChild(startGameBtn);
-  lobbyActions.appendChild(waitingText);
-  lobbyCard.appendChild(lobbyActions);
-  lobbyView.appendChild(lobbyCard);
-
-  // --- 4. GAME VIEW ---
-  var topBar = el("div", "card-box lg");
-  topBar.style.flexDirection = "row";
-  topBar.style.justifyContent = "space-between";
-  topBar.style.alignItems = "center";
-  topBar.style.padding = "0.85rem 1.25rem";
-  topBar.style.borderRadius = "20px";
-
-  var roomBadge = el("span", "", "Room: -----");
-  roomBadge.style.fontWeight = "800";
-  roomBadge.style.fontFamily = "monospace";
-  roomBadge.style.fontSize = "1rem";
-
-  var gameTopBtns = el("div", "row");
-  var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
-  backToLobbyBtn.type = "button";
-  var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
+lobbyCard.appendChild(lbList);
+var lobbyActions = el("div", "row");
+var startGameBtn = el("button", "g-btn lg tinted", "▶ Start Game");
+startGameBtn.type = "button";
+startGameBtn.style.display = "none";
+var waitingText = el("span", "", "Waiting for host to start the game...");
+waitingText.style.color = "var(--muted)";
+waitingText.style.fontSize = "0.9rem";
+waitingText.style.display = "none";
+lobbyActions.appendChild(startGameBtn);
+lobbyActions.appendChild(waitingText);
+lobbyCard.appendChild(lobbyActions);
+lobbyView.appendChild(lobbyCard);
+// --- 4. GAME VIEW ---
+var topBar = el("div", "card-box lg");
+topBar.style.flexDirection = "row";
+topBar.style.justifyContent = "space-between";
+topBar.style.alignItems = "center";
+topBar.style.padding = "0.85rem 1.25rem";
+topBar.style.borderRadius = "20px";
+var roomBadge = el("span", "", "Room: -----");
+roomBadge.style.fontWeight = "800";
+roomBadge.style.fontFamily = "monospace";
+roomBadge.style.fontSize = "1rem";
+var gameTopBtns = el("div", "row");
+var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
+backToLobbyBtn.type = "button";
+var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
 resetRoundBtn.type = "button";
 resetRoundBtn.style.display = "none";
 gameTopBtns.appendChild(backToLobbyBtn);
@@ -362,7 +398,7 @@ drawAvatar(pfpLarge, profile);
 };
 img.src = r.result;
 };
-r.readAsDataURL(files[0]);
+r.readAsDataURL(files.item(0));
 };
 resetPfpBtn.onclick = function () { profile.pfp = ""; drawAvatar(pfpLarge, profile); };
 saveProfileBtn.onclick = function () {
@@ -372,7 +408,7 @@ syncProfile();
 showView(prevView);
 };
 function renderLeaderboard() {
-var arr = [];
+var arr = new Array();
 players.forEach(function (p, id) {
 arr.push({ id: id, name: p.name, pfp: p.pfp, score: p.score || 0 });
 });
@@ -430,7 +466,7 @@ pfp: profile.pfp,
 score: profile.score,
 stagePeerId: isHost ? stagePeerId : null,
 gameStarted: isHost ? gameStarted : false,
-peerList: isHost ? Array.from(players.keys()) : []
+peerList: isHost ? Array.from(players.keys()) : new Array()
 });
 if (localStream && !p.call) {
 callPeerMedia(conn.peer);
@@ -514,15 +550,22 @@ players.forEach(function (p) {
 if (p.conn && p.conn.open) p.conn.send(msg);
 });
 }
-// CREATE ROOM -> Enables mic & video immediately
+// CREATE ROOM -> Waits for PeerJS + enables mic & video immediately
 createBtn.onclick = async function () {
-if (typeof Peer === "undefined") return alert("Network library still loading, try again in 1 second.");
+createTitle.textContent = "Connecting...";
+try {
+await ensurePeerLoaded();
+} catch (e) {
+createTitle.textContent = "Create Room";
+return alert("Could not reach WebRTC server. Check your internet connection and try again.");
+}
 try {
 await enableCameraAndMic();
+createTitle.textContent = "Create Room";
 isHost = true;
 roomCode = String(Math.floor(10000 + Math.random() * 90000));
 var fullHostId = ROOM_PREFIX + roomCode;
-peer = new Peer(fullHostId);
+peer = new window.Peer(fullHostId);
 peer.on("open", function (id) {
 myId = id;
 stagePeerId = myId;
@@ -553,18 +596,26 @@ renderBoard();
 });
 });
 } catch (err) {
+createTitle.textContent = "Create Room";
 alert("Please allow camera and microphone access to create a room.");
 }
 };
-// JOIN ROOM -> Joins 5-digit lobby without prompting for mic/cam yet
-confirmJoinBtn.onclick = function () {
-if (typeof Peer === "undefined") return alert("Network library still loading, try again in 1 second.");
+// JOIN ROOM -> Waits for PeerJS + joins 5-digit lobby without prompting for mic/cam yet
+confirmJoinBtn.onclick = async function () {
 var code = joinCodeInput.value.replace(/\D/g, "").slice(0, 5);
 if (code.length !== 5) return alert("Please enter a valid 5-digit room code.");
+confirmJoinBtn.textContent = "Joining...";
+try {
+await ensurePeerLoaded();
+} catch (e) {
+confirmJoinBtn.textContent = "Join Lobby";
+return alert("Could not reach WebRTC server. Check your internet connection and try again.");
+}
+confirmJoinBtn.textContent = "Join Lobby";
 isHost = false;
 roomCode = code;
 var hostPeerId = ROOM_PREFIX + roomCode;
-peer = new Peer();
+peer = new window.Peer();
 peer.on("open", function (id) {
 myId = id;
 players.set(myId, {
@@ -724,7 +775,7 @@ if (v && v.readyState >= 2 && stagePeerId !== myId && !isEliminated) {
 ctx.drawImage(v, 0, 0, 80, 60);
 var d = ctx.getImageData(0, 0, 80, 60).data;
 var bSum = 0;
-for (var i = 0; i < d.length; i += 4) bSum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+for (var i = 0; i < d.length; i += 4) bSum += (d.at(i) + d.at(i + 1) + d.at(i + 2)) / 3;
 if ((bSum / 4800) < 14) {
 blackFrames++;
 if (blackFrames > 25) eliminateSelf("Camera went black or covered!");
@@ -736,14 +787,14 @@ if (prevFrame) {
 for (var y = 18; y < 48; y++) {
 for (var x = 24; x < 56; x++) {
 var idx = (y * 80 + x) * 4;
-if (Math.abs(d[idx] - prevFrame[idx]) > 28) motion++;
+if (Math.abs(d.at(idx) - prevFrame.at(idx)) > 28) motion++;
 }
 }
 }
 prevFrame = new Uint8ClampedArray(d);
 analyser.getByteFrequencyData(adata);
 var vSum = 0;
-for (var j = 0; j < adata.length; j++) vSum += adata[j];
+for (var j = 0; j < adata.length; j++) vSum += adata.at(j);
 var combined = Math.min(100, Math.round((motion / 140) * 65 + ((vSum / adata.length) / 45) * 60));
 var fill = document.getElementById("laughFill");
 if (fill) {
