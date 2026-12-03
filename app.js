@@ -14,6 +14,31 @@
     104,116,116,112,115,58,47,47,115,116,111,114,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109,47,109,101,100,105,97,112,105,112,101,45,109,111,100,101,108,115,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,108,111,97,116,49,54,47,49,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,46,116,97,115,107
   );
 
+  // STUN + TURN servers for cross-network WebRTC connections
+  var rtcConfig = {
+    iceServers: new Array(
+      { urls: "stun:://google.com" },
+      { urls: "stun:://google.com" },
+      { urls: "stun:://cloudflare.com" },
+      {
+        urls: "turn:openrelay.metered.ca:80",
+        username: "openrelayproject",
+        credential: "openrelayproject"
+      },
+      {
+        urls: "turn:openrelay.metered.ca:443",
+        username: "openrelayproject",
+        credential: "openrelayproject"
+      },
+      {
+        urls: "turn:openrelay.metered.ca:443?transport=tcp",
+        username: "openrelayproject",
+        credential: "openrelayproject"
+      }
+    ),
+    iceCandidatePoolSize: 10
+  };
+
   var peerLoadPromise = null;
   function ensurePeerLoaded() {
     if (window.Peer) return Promise.resolve(window.Peer);
@@ -203,9 +228,15 @@
   joinCodeInput.maxLength = 5;
   joinCodeInput.placeholder = "00000";
   joinCodeInput.inputMode = "numeric";
+  var joinStatusMsg = el("div", "", "");
+  joinStatusMsg.style.fontSize = "0.85rem";
+  joinStatusMsg.style.color = "#fcd34d";
+  joinStatusMsg.style.textAlign = "center";
+  joinStatusMsg.style.display = "none";
   var confirmJoinBtn = el("button", "g-btn lg tinted", "Join Lobby");
   confirmJoinBtn.type = "button";
   joinDrawer.appendChild(joinCodeInput);
+  joinDrawer.appendChild(joinStatusMsg);
   joinDrawer.appendChild(confirmJoinBtn);
   homeView.appendChild(joinDrawer);
 
@@ -237,35 +268,33 @@
   fileInput.type = "file";
   fileInput.accept = "image/*";
   fileInput.style.display = "none";
-  var newPfpBtn = el("button", "g-btn lg", "📷 New PFP");
-  newPfpBtn.type = "button";
-  newPfpBtn.onclick = function () { fileInput.click(); };
-  var resetPfpBtn = el("button", "g-btn lg", "Reset");
-  resetPfpBtn.type = "button";
-  pfpRow.appendChild(newPfpBtn);
-  pfpRow.appendChild(fileInput);
-  pfpRow.appendChild(resetPfpBtn);
-  pCard.appendChild(pfpRow);
-
-  var emojiRow = el("div", "row");
-  new Array("😎", "🤡", "🗿", "🐸", "👾", "🦊").forEach(function (em) {
-    var eb = el("button", "emoji-btn lg", em);
-    eb.type = "button";
-    eb.onclick = function () {
-      profile.pfp = em;
-      drawAvatar(pfpLarge, profile);
-    };
-    emojiRow.appendChild(eb);
-  });
-  pCard.appendChild(emojiRow);
-
-  var nameRow = el("div", "row");
-  nameRow.style.width = "100%";
-  var nameInput = el("input", "inp");
-  nameInput.type = "text";
-  nameInput.maxLength = 18;
-  nameInput.placeholder = "Display Name";
-  nameInput.style.flex = "1";
+var newPfpBtn = el("button", "g-btn lg", "📷 New PFP");
+newPfpBtn.type = "button";
+newPfpBtn.onclick = function () { fileInput.click(); };
+var resetPfpBtn = el("button", "g-btn lg", "Reset");
+resetPfpBtn.type = "button";
+pfpRow.appendChild(newPfpBtn);
+pfpRow.appendChild(fileInput);
+pfpRow.appendChild(resetPfpBtn);
+pCard.appendChild(pfpRow);
+var emojiRow = el("div", "row");
+new Array("😎", "🤡", "🗿", "🐸", "👾", "🦊").forEach(function (em) {
+var eb = el("button", "emoji-btn lg", em);
+eb.type = "button";
+eb.onclick = function () {
+profile.pfp = em;
+drawAvatar(pfpLarge, profile);
+};
+emojiRow.appendChild(eb);
+});
+pCard.appendChild(emojiRow);
+var nameRow = el("div", "row");
+nameRow.style.width = "100%";
+var nameInput = el("input", "inp");
+nameInput.type = "text";
+nameInput.maxLength = 18;
+nameInput.placeholder = "Display Name";
+nameInput.style.flex = "1";
 var randomNameBtn = el("button", "g-btn lg", "🎲 Random");
 randomNameBtn.type = "button";
 randomNameBtn.onclick = function () {
@@ -286,6 +315,10 @@ codeLabel.style.fontSize = "0.78rem";
 codeLabel.style.fontWeight = "700";
 codeLabel.style.color = "var(--muted)";
 var codeDigitsEl = el("div", "code-digits", "-----");
+var connStatusPill = el("span", "", "● Room Online");
+connStatusPill.style.fontSize = "0.8rem";
+connStatusPill.style.fontWeight = "700";
+connStatusPill.style.color = "#6ee7b7";
 var copyCodeBtn = el("button", "g-btn lg", "📋 Copy 5-Digit Code");
 copyCodeBtn.type = "button";
 copyCodeBtn.style.marginTop = "0.4rem";
@@ -296,6 +329,7 @@ setTimeout(function () { copyCodeBtn.textContent = "📋 Copy 5-Digit Code"; }, 
 };
 codeBanner.appendChild(codeLabel);
 codeBanner.appendChild(codeDigitsEl);
+codeBanner.appendChild(connStatusPill);
 codeBanner.appendChild(copyCodeBtn);
 lobbyCard.appendChild(codeBanner);
 var lbHeader = el("div", "", "🏆 ROOM LEADERBOARD");
@@ -384,7 +418,7 @@ cLabel.style.fontWeight = "700";
 gameView.appendChild(cLabel);
 var cGrid = el("div", "grid");
 gameView.appendChild(cGrid);
-// --- 5. END-OF-GAME RESULTS VIEW ("WHO LAUGHED THE LEAST") ---
+// --- 5. END-OF-GAME RESULTS VIEW ---
 var resCard = el("div", "card-box lg");
 resCard.style.textAlign = "center";
 var winnerCrown = el("div", "", "👑");
@@ -423,7 +457,7 @@ root.appendChild(resultsView);
 // --- 6. Game & Round State ---
 var TOTAL_ROUNDS = 10;
 var ROUND_DURATION = 90;
-var ROOM_PREFIX = "tntl-room-";
+var ROOM_PREFIX = "tntl-v2-room-";
 var peer = null;
 var myId = null;
 var roomCode = "";
@@ -436,6 +470,7 @@ var roundTimeLeft = ROUND_DURATION;
 var roundTimerHandle = null;
 var intermissionHandle = null;
 var hostStepHandle = null;
+var heartbeatHandle = null;
 var inIntermission = false;
 var isEliminated = false;
 var elimReason = "";
@@ -480,6 +515,10 @@ countdownBanner.style.display = "none";
 }
 function leaveRoom() {
 clearTimers();
+if (heartbeatHandle) {
+clearInterval(heartbeatHandle);
+heartbeatHandle = null;
+}
 if (localStream) {
 localStream.getTracks().forEach(function (t) { t.stop(); });
 localStream = null;
@@ -503,6 +542,7 @@ sensorsRunning = false;
 stageSlot.innerHTML = "";
 cGrid.innerHTML = "";
 joinDrawer.style.display = "none";
+joinStatusMsg.style.display = "none";
 joinCodeInput.value = "";
 showView("home");
 }
@@ -609,8 +649,9 @@ players.set(targetPid, entry);
 renderBoard();
 });
 }
-function bindDataConn(conn) {
+function bindDataConn(conn, onConnectedCallback) {
 conn.on("open", function () {
+if (onConnectedCallback) onConnectedCallback();
 var p = players.get(conn.peer) || { name: "Guest", pfp: "", score: 0, eliminated: false, reason: "", laughCount: 0, avgSmile: 0 };
 p.conn = conn;
 players.set(conn.peer, p);
@@ -641,7 +682,7 @@ if (data.peerList && data.peerList.length) {
 data.peerList.forEach(function (pid) {
 if (pid !== myId && !players.has(pid)) {
 var c = peer.connect(pid, { reliable: true });
-bindDataConn(c);
+bindDataConn(c, null);
 }
 });
 }
@@ -730,7 +771,7 @@ players.forEach(function (p) {
 if (p.conn && p.conn.open) p.conn.send(msg);
 });
 }
-// CREATE ROOM
+// CREATE ROOM -> Uses STUN/TURN config + keeps signaling socket alive
 createBtn.onclick = async function () {
 createTitle.textContent = "Connecting...";
 try {
@@ -745,7 +786,7 @@ createTitle.textContent = "Create Room";
 isHost = true;
 roomCode = String(Math.floor(10000 + Math.random() * 90000));
 var fullHostId = ROOM_PREFIX + roomCode;
-peer = new window.Peer(fullHostId);
+peer = new window.Peer(fullHostId, { config: rtcConfig, debug: 1 });
 peer.on("open", function (id) {
 myId = id;
 stagePeerId = myId;
@@ -761,12 +802,25 @@ avgSmile: 0
 });
 codeDigitsEl.textContent = roomCode;
 roomBadge.textContent = "Room: " + roomCode;
+connStatusPill.textContent = "● Room Online & Ready";
+connStatusPill.style.color = "#6ee7b7";
 startGameBtn.style.display = "inline-flex";
 waitingText.style.display = "none";
 renderLeaderboard();
 showView("lobby");
+// Keep host signaling socket awake so friends can join anytime
+heartbeatHandle = setInterval(function () {
+if (peer && peer.disconnected && !peer.destroyed) {
+try { peer.reconnect(); } catch (e) {}
+}
+}, 5000);
 });
-peer.on("connection", function (conn) { bindDataConn(conn); });
+peer.on("disconnected", function () {
+if (peer && !peer.destroyed) {
+try { peer.reconnect(); } catch (e) {}
+}
+});
+peer.on("connection", function (conn) { bindDataConn(conn, null); });
 peer.on("call", function (call) {
 call.answer(localStream || undefined);
 call.on("stream", function (remoteStream) {
@@ -776,27 +830,40 @@ players.set(call.peer, p);
 renderBoard();
 });
 });
+peer.on("error", function (err) {
+if (err && err.type === "unavailable-id") {
+leaveRoom();
+alert("Room code collision—please click Create Room again.");
+}
+});
 } catch (err) {
 createTitle.textContent = "Create Room";
 alert("Please allow camera and microphone access to create a room.");
 }
 };
-// JOIN ROOM
+// JOIN ROOM -> Uses STUN/TURN + automatic retry loop until connected
 confirmJoinBtn.onclick = async function () {
 var code = joinCodeInput.value.replace(/\D/g, "").slice(0, 5);
 if (code.length !== 5) return alert("Please enter a valid 5-digit room code.");
-confirmJoinBtn.textContent = "Joining...";
+confirmJoinBtn.textContent = "Connecting...";
+joinStatusMsg.style.display = "block";
+joinStatusMsg.textContent = "Loading network...";
 try {
 await ensurePeerLoaded();
 } catch (e) {
 confirmJoinBtn.textContent = "Join Lobby";
+joinStatusMsg.style.display = "none";
 return alert("Could not reach WebRTC server. Check your internet connection and try again.");
 }
-confirmJoinBtn.textContent = "Join Lobby";
 isHost = false;
 roomCode = code;
 var hostPeerId = ROOM_PREFIX + roomCode;
-peer = new window.Peer();
+var connectedToHost = false;
+var attempts = 0;
+if (peer) {
+try { peer.destroy(); } catch (e) {}
+}
+peer = new window.Peer({ config: rtcConfig, debug: 1 });
 peer.on("open", function (id) {
 myId = id;
 players.set(myId, {
@@ -809,27 +876,52 @@ reason: "",
 laughCount: 0,
 avgSmile: 0
 });
+function attemptConnect() {
+if (connectedToHost || !peer || peer.destroyed) return;
+attempts++;
+joinStatusMsg.textContent = "Connecting to Room " + roomCode + " (Attempt " + attempts + "/5)...";
+var conn = peer.connect(hostPeerId, { reliable: true });
+bindDataConn(conn, function () {
+connectedToHost = true;
+confirmJoinBtn.textContent = "Join Lobby";
+joinStatusMsg.style.display = "none";
 codeDigitsEl.textContent = roomCode;
 roomBadge.textContent = "Room: " + roomCode;
+connStatusPill.textContent = "● Connected to Host";
+connStatusPill.style.color = "#6ee7b7";
 startGameBtn.style.display = "none";
 waitingText.style.display = "inline-block";
-var conn = peer.connect(hostPeerId, { reliable: true });
-bindDataConn(conn);
 renderLeaderboard();
 showView("lobby");
 });
-peer.on("connection", function (conn) { bindDataConn(conn); });
+setTimeout(function () {
+if (!connectedToHost && peer && !peer.destroyed) {
+if (attempts < 5) {
+attemptConnect();
+} else {
+confirmJoinBtn.textContent = "Join Lobby";
+joinStatusMsg.textContent = "Could not reach Room " + roomCode + ". Check the code or ask the host to recreate the room.";
+}
+}
+}, 2500);
+}
+attemptConnect();
+});
+peer.on("connection", function (conn) { bindDataConn(conn, null); });
 peer.on("call", function (call) {
 call.answer(localStream || undefined);
 call.on("stream", function (remoteStream) {
-var p = players.get(call.peer) || { name: "Guest", pfp: "", score: 0, eliminated: false, reason: "", laughCount: 0, avgSmile: 0 };
+var p = players.get(call.peer) || { name: "Player", pfp: "", score: 0, eliminated: false, reason: "", laughCount: 0, avgSmile: 0 };
 p.stream = remoteStream;
 players.set(call.peer, p);
 renderBoard();
 });
 });
-peer.on("error", function () {
-alert("Could not find room " + roomCode + ". Check the 5-digit code and try again.");
+peer.on("error", function (err) {
+if (!connectedToHost && attempts >= 5) {
+confirmJoinBtn.textContent = "Join Lobby";
+joinStatusMsg.textContent = "Room " + roomCode + " not found (" + (err.type || "network error") + ").";
+}
 });
 };
 // START 10-ROUND GAME
