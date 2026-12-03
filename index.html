@@ -1,628 +1,147 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Try Not To Laugh — Liquid Glass WebRTC</title>
-<style>
-  :root {
-    --bg: #060913;
-    --border: rgba(255, 255, 255, 0.24);
-    --text: #f8fafc;
-    --muted: #cbd5e1;
-    --danger: #ef4444;
-    --success: #10b981;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; }
-  body {
-    background:
-      radial-gradient(circle at 15% 20%, rgba(139, 92, 246, 0.38), transparent 45%),
-      radial-gradient(circle at 85% 75%, rgba(236, 72, 153, 0.34), transparent 45%),
-      radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16), transparent 60%),
-      var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    overflow-x: hidden;
-  }
-  .orb {
-    position: fixed; border-radius: 50%; filter: blur(75px); z-index: -1; opacity: 0.55;
-    animation: float 12s ease-in-out infinite alternate; pointer-events: none;
-  }
-  .orb1 { width: 380px; height: 380px; background: #7c3aed; top: -60px; left: 5%; }
-  .orb2 { width: 340px; height: 340px; background: #db2777; bottom: -40px; right: 8%; animation-delay: -6s; }
-  .orb3 { width: 260px; height: 260px; background: #0ea5e9; top: 45%; left: 42%; animation-delay: -3s; }
-  @keyframes float { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(40px,-35px) scale(1.12); } }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Try Not To Laugh — Liquid Glass WebRTC</title>
+  <style>
+    :root {
+      --bg: #060913;
+      --border: rgba(255, 255, 255, 0.24);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; }
+    body {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(139, 92, 246, 0.38), transparent 45%),
+        radial-gradient(circle at 85% 75%, rgba(236, 72, 153, 0.34), transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    .orb {
+      position: fixed; border-radius: 50%; filter: blur(75px); z-index: -1; opacity: 0.55;
+      animation: float 12s ease-in-out infinite alternate; pointer-events: none;
+    }
+    .orb1 { width: 380px; height: 380px; background: #7c3aed; top: -60px; left: 5%; }
+    .orb2 { width: 340px; height: 340px; background: #db2777; bottom: -40px; right: 8%; animation-delay: -6s; }
+    .orb3 { width: 260px; height: 260px; background: #0ea5e9; top: 45%; left: 42%; animation-delay: -3s; }
+    @keyframes float { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(40px,-35px) scale(1.12); } }
 
-  /* Apple Liquid Glass Material */
-  .lg {
-    position: relative;
-    background: linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 50%, rgba(255,255,255,0.10) 100%);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    border: 1px solid var(--border);
-    box-shadow: 0 16px 40px rgba(0,0,0,0.4), inset 0 1.5px 1px rgba(255,255,255,0.5), inset 0 -1px 1px rgba(255,255,255,0.14);
-    overflow: hidden;
-    color: var(--text);
-  }
-  .lg::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit;
-    background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,0.32), transparent 60%);
-    opacity: 0; transition: opacity 0.25s ease; pointer-events: none;
-  }
-  .lg:hover::before { opacity: 1; }
+    .lg {
+      position: relative;
+      background: linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 50%, rgba(255,255,255,0.10) 100%);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.4), inset 0 1.5px 1px rgba(255,255,255,0.5), inset 0 -1px 1px rgba(255,255,255,0.14);
+      overflow: hidden;
+      color: var(--text);
+    }
+    .lg::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,0.32), transparent 60%);
+      opacity: 0; transition: opacity 0.25s ease; pointer-events: none;
+    }
+    .lg:hover::before { opacity: 1; }
 
-  .nav {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 0.9rem 2rem; backdrop-filter: blur(24px); background: rgba(15,23,42,0.45);
-    border-bottom: 1px solid rgba(255,255,255,0.14); position: sticky; top: 0; z-index: 50;
-  }
-  .logo {
-    font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; cursor: pointer;
-    background: linear-gradient(135deg, #fff, #e2e8f0, #c4b5fd);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  .pill {
-    display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 1rem 0.35rem 0.4rem;
-    border-radius: 999px; cursor: pointer; transition: transform 0.3s cubic-bezier(0.22,1,0.36,1), box-shadow 0.3s;
-  }
-  .pill:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 12px 28px rgba(0,0,0,0.45), inset 0 1.5px 2px rgba(255,255,255,0.7); }
-  .avatar {
-    width: 36px; height: 36px; border-radius: 50%;
-    background: linear-gradient(135deg, rgba(139,92,246,0.85), rgba(236,72,153,0.85));
-    display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden;
-  }
-  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .nav {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.9rem 2rem; backdrop-filter: blur(24px); background: rgba(15,23,42,0.45);
+      border-bottom: 1px solid rgba(255,255,255,0.14); position: sticky; top: 0; z-index: 50;
+    }
+    .logo {
+      font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; cursor: pointer;
+      background: linear-gradient(135deg, #fff, #e2e8f0, #c4b5fd);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .pill {
+      display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 1rem 0.35rem 0.4rem;
+      border-radius: 999px; cursor: pointer; transition: transform 0.3s cubic-bezier(0.22,1,0.36,1), box-shadow 0.3s;
+    }
+    .pill:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 12px 28px rgba(0,0,0,0.45), inset 0 1.5px 2px rgba(255,255,255,0.7); }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, rgba(139,92,246,0.85), rgba(236,72,153,0.85));
+      display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-  .view { display: none; flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 2rem 1.5rem; animation: popIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards; }
-  .view.active { display: flex; flex-direction: column; }
-  @keyframes popIn { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .view { display: none; flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 2rem 1.5rem; animation: popIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards; }
+    .view.active { display: flex; flex-direction: column; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-  .home { justify-content: center; align-items: center; text-align: center; gap: 2.4rem; }
-  .title { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; }
-  .sub { color: var(--muted); font-size: 1.08rem; max-width: 540px; margin: 0.85rem auto 0; line-height: 1.5; }
+    .home { justify-content: center; align-items: center; text-align: center; gap: 2.4rem; }
+    .title { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); font-size: 1.08rem; max-width: 540px; margin: 0.85rem auto 0; line-height: 1.5; }
 
-  .big-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.75rem; width: 100%; max-width: 720px; }
-  .big-btn {
-    padding: 3rem 2rem; border-radius: 32px; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 0.85rem;
-    transition: transform 0.35s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s ease, border-color 0.3s;
-  }
-  .big-btn:hover {
-    transform: translateY(-8px) scale(1.025); border-color: rgba(255,255,255,0.5);
-    box-shadow: 0 24px 55px rgba(0,0,0,0.5), inset 0 2px 3px rgba(255,255,255,0.7);
-  }
-  .big-btn:active { transform: scale(0.98); }
-  .big-icon { font-size: 3.4rem; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1); }
-  .big-btn:hover .big-icon { transform: scale(1.16) rotate(-5deg); }
-  .big-title { font-size: 1.7rem; font-weight: 700; }
-  .big-desc { font-size: 0.95rem; color: var(--muted); }
+    .big-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.75rem; width: 100%; max-width: 720px; }
+    .big-btn {
+      padding: 3rem 2rem; border-radius: 32px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 0.85rem;
+      transition: transform 0.35s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s ease, border-color 0.3s;
+    }
+    .big-btn:hover {
+      transform: translateY(-8px) scale(1.025); border-color: rgba(255,255,255,0.5);
+      box-shadow: 0 24px 55px rgba(0,0,0,0.5), inset 0 2px 3px rgba(255,255,255,0.7);
+    }
+    .big-btn:active { transform: scale(0.98); }
+    .big-icon { font-size: 3.4rem; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+    .big-btn:hover .big-icon { transform: scale(1.16) rotate(-5deg); }
+    .big-title { font-size: 1.7rem; font-weight: 700; }
+    .big-desc { font-size: 0.95rem; color: var(--muted); }
 
-  .g-btn {
-    padding: 0.78rem 1.5rem; border-radius: 999px; font-weight: 600; font-size: 0.95rem;
-    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-  }
-  .g-btn:hover { transform: translateY(-2px) scale(1.03); border-color: rgba(255,255,255,0.55); }
-  .g-btn.tinted { background: linear-gradient(135deg, rgba(139,92,246,0.55), rgba(236,72,153,0.55)); }
-  .g-btn.danger { background: linear-gradient(135deg, rgba(239,68,68,0.65), rgba(185,28,28,0.65)); }
+    .g-btn {
+      padding: 0.78rem 1.5rem; border-radius: 999px; font-weight: 600; font-size: 0.95rem;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .g-btn:hover { transform: translateY(-2px) scale(1.03); border-color: rgba(255,255,255,0.55); }
+    .g-btn.tinted { background: linear-gradient(135deg, rgba(139,92,246,0.55), rgba(236,72,153,0.55)); }
+    .g-btn.danger { background: linear-gradient(135deg, rgba(239,68,68,0.65), rgba(185,28,28,0.65)); }
 
-  .inp {
-    width: 100%; padding: 0.8rem 1.05rem; border-radius: 14px;
-    border: 1px solid rgba(255,255,255,0.22); background: rgba(15,23,42,0.55);
-    backdrop-filter: blur(16px); color: #fff; font-size: 0.95rem; outline: none;
-  }
-  .inp:focus { border-color: rgba(255,255,255,0.6); }
+    .inp {
+      width: 100%; padding: 0.8rem 1.05rem; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(15,23,42,0.55);
+      backdrop-filter: blur(16px); color: #fff; font-size: 0.95rem; outline: none;
+    }
+    .inp:focus { border-color: rgba(255,255,255,0.6); }
 
-  .card-box { border-radius: 28px; padding: 2rem; display: flex; flex-direction: column; gap: 1.25rem; }
-  .pfp-lg {
-    width: 112px; height: 112px; border-radius: 50%; margin: 0 auto;
-    background: linear-gradient(135deg, rgba(139,92,246,0.85), rgba(236,72,153,0.85));
-    display: flex; align-items: center; justify-content: center; font-size: 2.75rem; font-weight: 800;
-    overflow: hidden; border: 2px solid rgba(255,255,255,0.5);
-  }
-  .pfp-lg img { width: 100%; height: 100%; object-fit: cover; }
-  .row { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; justify-content: center; }
-  .emoji-btn { width: 44px; height: 44px; border-radius: 50%; font-size: 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
-  .emoji-btn:hover { transform: scale(1.18); }
+    .card-box { border-radius: 28px; padding: 2rem; display: flex; flex-direction: column; gap: 1.25rem; }
+    .pfp-lg {
+      width: 112px; height: 112px; border-radius: 50%; margin: 0 auto;
+      background: linear-gradient(135deg, rgba(139,92,246,0.85), rgba(236,72,153,0.85));
+      display: flex; align-items: center; justify-content: center; font-size: 2.75rem; font-weight: 800;
+      overflow: hidden; border: 2px solid rgba(255,255,255,0.5);
+    }
+    .pfp-lg img { width: 100%; height: 100%; object-fit: cover; }
+    .row { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; justify-content: center; }
+    .emoji-btn { width: 44px; height: 44px; border-radius: 50%; font-size: 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
+    .emoji-btn:hover { transform: scale(1.18); }
 
-  .stage-box { border-radius: 26px; padding: 1.35rem; display: flex; flex-direction: column; align-items: center; border-color: rgba(251,191,36,0.5); }
-  .stage-slot { width: 100%; max-width: 560px; aspect-ratio: 16/9; background: #000; border-radius: 18px; overflow: hidden; position: relative; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
-  .vcard { background: #000; border-radius: 18px; overflow: hidden; position: relative; aspect-ratio: 16/9; border: 1px solid rgba(255,255,255,0.22); }
-  .vcard.out { border-color: var(--danger); animation: shake 0.45s ease; }
-  @keyframes shake { 10%,90%{transform:translateX(-3px);} 20%,80%{transform:translateX(4px);} 30%,50%,70%{transform:translateX(-6px);} 40%,60%{transform:translateX(6px);} }
-  video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-  .v-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 0.55rem 0.8rem; background: linear-gradient(transparent, rgba(0,0,0,0.88)); display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
-  .meter { position: absolute; top: 10px; left: 10px; right: 10px; height: 6px; background: rgba(255,255,255,0.25); border-radius: 999px; overflow: hidden; }
-  .meter-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.1s, background 0.15s; }
-  .stage-btn { position: absolute; top: 22px; right: 10px; padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 999px; cursor: pointer; z-index: 5; }
-  .dq { position: absolute; inset: 0; background: rgba(220,38,38,0.84); backdrop-filter: blur(8px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 1rem; font-weight: 900; font-size: 1.2rem; }
-</style>
+    .stage-box { border-radius: 26px; padding: 1.35rem; display: flex; flex-direction: column; align-items: center; border-color: rgba(251,191,36,0.5); }
+    .stage-slot { width: 100%; max-width: 560px; aspect-ratio: 16/9; background: #000; border-radius: 18px; overflow: hidden; position: relative; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+    .vcard { background: #000; border-radius: 18px; overflow: hidden; position: relative; aspect-ratio: 16/9; border: 1px solid rgba(255,255,255,0.22); }
+    .vcard.out { border-color: var(--danger); animation: shake 0.45s ease; }
+    @keyframes shake { 10%,90%{transform:translateX(-3px);} 20%,80%{transform:translateX(4px);} 30%,50%,70%{transform:translateX(-6px);} 40%,60%{transform:translateX(6px);} }
+    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .v-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 0.55rem 0.8rem; background: linear-gradient(transparent, rgba(0,0,0,0.88)); display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+    .meter { position: absolute; top: 10px; left: 10px; right: 10px; height: 6px; background: rgba(255,255,255,0.25); border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.1s, background 0.15s; }
+    .stage-btn { position: absolute; top: 22px; right: 10px; padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 999px; cursor: pointer; z-index: 5; }
+    .dq { position: absolute; inset: 0; background: rgba(220,38,38,0.84); backdrop-filter: blur(8px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 1rem; font-weight: 900; font-size: 1.2rem; }
+  </style>
 </head>
 <body>
-<script>
-(function () {
-  function el(tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  // Ambient Orbs
-  document.body.appendChild(el("div", "orb orb1"));
-  document.body.appendChild(el("div", "orb orb2"));
-  document.body.appendChild(el("div", "orb orb3"));
-
-  // Cursor sheen tracker
-  document.addEventListener("pointermove", function (e) {
-    var items = document.querySelectorAll(".lg");
-    for (var i = 0; i < items.length; i++) {
-      var r = items[i].getBoundingClientRect();
-      items[i].style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100) + "%");
-      items[i].style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100) + "%");
-    }
-  });
-
-  // Profile State
-  var profile = {
-    name: localStorage.getItem("tntl_name") || "Player",
-    pfp: localStorage.getItem("tntl_pfp") || ""
-  };
-  var prevView = "home";
-
-  function drawAvatar(box, p) {
-    box.innerHTML = "";
-    if (p.pfp && p.pfp.indexOf("data:image") === 0) {
-      var img = el("img");
-      img.src = p.pfp;
-      box.appendChild(img);
-    } else if (p.pfp) {
-      box.textContent = p.pfp;
-    } else {
-      box.textContent = (p.name || "P").charAt(0).toUpperCase();
-    }
-}
-// Navbar
-var nav = el("div", "nav");
-var logo = el("div", "logo", "😂 TryNotToLaugh");
-var profilePill = el("button", "pill lg");
-profilePill.type = "button";
-var navAvatar = el("div", "avatar");
-var navName = el("span", "", profile.name);
-navName.style.fontWeight = "600";
-profilePill.appendChild(navAvatar);
-profilePill.appendChild(navName);
-nav.appendChild(logo);
-nav.appendChild(profilePill);
-document.body.appendChild(nav);
-// Views
-var homeView = el("div", "view home active");
-var profileView = el("div", "view");
-profileView.style.maxWidth = "500px";
-profileView.style.justifyContent = "center";
-var gameView = el("div", "view");
-gameView.style.gap = "1.25rem";
-var viewMap = { home: homeView, profile: profileView, game: gameView };
-var currentView = "home";
-function showView(name) {
-Object.keys(viewMap).forEach(function (k) { viewMap[k].classList.remove("active"); });
-viewMap[name].classList.add("active");
-currentView = name;
-}
-// --- HOME VIEW ---
-var heroWrap = el("div");
-heroWrap.appendChild(el("h1", "title", "Keep a Straight Face. Survive the Stage."));
-heroWrap.appendChild(el("p", "sub", "WebRTC camera & mic party game. One player takes the top stage—everyone below gets disqualified if they smile, laugh, or cover their camera."));
-homeView.appendChild(heroWrap);
-var bigGrid = el("div", "big-grid");
-var createBtn = el("button", "big-btn lg");
-createBtn.type = "button";
-createBtn.appendChild(el("span", "big-icon", "🎙️"));
-createBtn.appendChild(el("span", "big-title", "Create Room"));
-createBtn.appendChild(el("span", "big-desc", "Start a new stage & invite a friend"));
-var joinToggleBtn = el("button", "big-btn lg");
-joinToggleBtn.type = "button";
-joinToggleBtn.appendChild(el("span", "big-icon", "🚀"));
-joinToggleBtn.appendChild(el("span", "big-title", "Join Room"));
-joinToggleBtn.appendChild(el("span", "big-desc", "Paste an invite code to enter a game"));
-bigGrid.appendChild(createBtn);
-bigGrid.appendChild(joinToggleBtn);
-homeView.appendChild(bigGrid);
-var joinDrawer = el("div", "card-box lg");
-joinDrawer.style.display = "none";
-joinDrawer.style.width = "100%";
-joinDrawer.style.maxWidth = "520px";
-var joinInput = el("textarea", "inp");
-joinInput.rows = 3;
-joinInput.placeholder = "Paste Host Invite Code here...";
-var confirmJoinBtn = el("button", "g-btn lg tinted", "Enter Game Room");
-confirmJoinBtn.type = "button";
-joinDrawer.appendChild(joinInput);
-joinDrawer.appendChild(confirmJoinBtn);
-homeView.appendChild(joinDrawer);
-joinToggleBtn.onclick = function () {
-joinDrawer.style.display = joinDrawer.style.display === "none" ? "flex" : "none";
-};
-// --- PROFILE VIEW ---
-var pCard = el("div", "card-box lg");
-var pTop = el("div");
-pTop.style.display = "flex";
-pTop.style.justifyContent = "space-between";
-pTop.style.alignItems = "center";
-var backBtn = el("button", "g-btn lg", "← Back");
-backBtn.type = "button";
-pTop.appendChild(backBtn);
-pTop.appendChild(el("h2", "", "Your Profile"));
-var spacer = el("div");
-spacer.style.width = "70px";
-pTop.appendChild(spacer);
-pCard.appendChild(pTop);
-var pfpLarge = el("div", "pfp-lg");
-pCard.appendChild(pfpLarge);
-var pfpRow = el("div", "row");
-var fileInput = el("input");
-fileInput.type = "file";
-fileInput.accept = "image/*";
-fileInput.style.display = "none";
-var newPfpBtn = el("button", "g-btn lg", "📷 New PFP");
-newPfpBtn.type = "button";
-newPfpBtn.onclick = function () { fileInput.click(); };
-var resetPfpBtn = el("button", "g-btn lg", "Reset");
-resetPfpBtn.type = "button";
-pfpRow.appendChild(newPfpBtn);
-pfpRow.appendChild(fileInput);
-pfpRow.appendChild(resetPfpBtn);
-pCard.appendChild(pfpRow);
-var emojiRow = el("div", "row");
-["😎", "🤡", "🗿", "🐸", "👾", "🦊"].forEach(function (em) {
-var eb = el("button", "emoji-btn lg", em);
-eb.type = "button";
-eb.onclick = function () {
-profile.pfp = em;
-drawAvatar(pfpLarge, profile);
-};
-emojiRow.appendChild(eb);
-});
-pCard.appendChild(emojiRow);
-var nameInput = el("input", "inp");
-nameInput.type = "text";
-nameInput.maxLength = 18;
-nameInput.placeholder = "Display Name";
-pCard.appendChild(nameInput);
-var saveProfileBtn = el("button", "g-btn lg tinted", "Save & Return");
-saveProfileBtn.type = "button";
-pCard.appendChild(saveProfileBtn);
-profileView.appendChild(pCard);
-function syncProfile() {
-navName.textContent = profile.name;
-drawAvatar(navAvatar, profile);
-drawAvatar(pfpLarge, profile);
-nameInput.value = profile.name;
-if (players.local) {
-players.local.name = profile.name + " (You)";
-players.local.pfp = profile.pfp;
-sendData({ type: "PROFILE", name: profile.name, pfp: profile.pfp });
-renderBoard();
-}
-}
-profilePill.onclick = function () {
-if (currentView !== "profile") prevView = currentView;
-showView("profile");
-};
-backBtn.onclick = function () { showView(prevView); };
-logo.onclick = function () { if (!localStream) showView("home"); };
-fileInput.onchange = function (e) {
-var f = e.target.files[0];
-if (!f) return;
-var r = new FileReader();
-r.onload = function () {
-var img = new Image();
-img.onload = function () {
-var c = document.createElement("canvas");
-c.width = 120; c.height = 120;
-c.getContext("2d").drawImage(img, 0, 0, 120, 120);
-profile.pfp = c.toDataURL("image/jpeg", 0.8);
-drawAvatar(pfpLarge, profile);
-};
-img.src = r.result;
-};
-r.readAsDataURL(f);
-};
-resetPfpBtn.onclick = function () { profile.pfp = ""; drawAvatar(pfpLarge, profile); };
-saveProfileBtn.onclick = function () {
-profile.name = nameInput.value.trim() || "Player";
-localStorage.setItem("tntl_name", profile.name);
-localStorage.setItem("tntl_pfp", profile.pfp);
-syncProfile();
-showView(prevView);
-};
-// --- GAME VIEW ---
-var topBar = el("div", "card-box lg");
-topBar.style.flexDirection = "row";
-topBar.style.justifyContent = "space-between";
-topBar.style.alignItems = "center";
-topBar.style.padding = "0.85rem 1.25rem";
-topBar.style.borderRadius = "20px";
-var statusPill = el("span", "", "● Camera & Laugh Sensors Active");
-statusPill.style.color = "#6ee7b7";
-statusPill.style.fontWeight = "700";
-statusPill.style.fontSize = "0.85rem";
-var topBtns = el("div", "row");
-var inviteToggleBtn = el("button", "g-btn lg", "🔗 Invite / Connect");
-inviteToggleBtn.type = "button";
-var resetRoundBtn = el("button", "g-btn lg danger", "Reset Eliminations");
-resetRoundBtn.type = "button";
-topBtns.appendChild(inviteToggleBtn);
-topBtns.appendChild(resetRoundBtn);
-topBar.appendChild(statusPill);
-topBar.appendChild(topBtns);
-gameView.appendChild(topBar);
-// WebRTC Signaling Drawer
-var rtcDrawer = el("div", "card-box lg");
-rtcDrawer.style.padding = "1.25rem";
-var hostArea = el("div");
-hostArea.style.display = "none";
-hostArea.appendChild(el("p", "", "1. Copy your Invite Code and send it to your friend:"));
-var hostOfferBox = el("textarea", "inp");
-hostOfferBox.rows = 2;
-hostOfferBox.readOnly = true;
-hostOfferBox.placeholder = "Generating invite code...";
-var copyOfferBtn = el("button", "g-btn lg tinted", "Copy Invite Code");
-copyOfferBtn.type = "button";
-copyOfferBtn.style.margin = "0.5rem 0";
-hostArea.appendChild(hostOfferBox);
-hostArea.appendChild(copyOfferBtn);
-hostArea.appendChild(el("p", "", "2. Paste your friend's Reply Code below:"));
-var hostAnswerInput = el("textarea", "inp");
-hostAnswerInput.rows = 2;
-hostAnswerInput.placeholder = "Paste friend's reply code...";
-var acceptAnswerBtn = el("button", "g-btn lg tinted", "Connect Friend");
-acceptAnswerBtn.type = "button";
-acceptAnswerBtn.style.marginTop = "0.5rem";
-hostArea.appendChild(hostAnswerInput);
-hostArea.appendChild(acceptAnswerBtn);
-var guestArea = el("div");
-guestArea.style.display = "none";
-guestArea.appendChild(el("p", "", "Copy this Reply Code and send it back to the host:"));
-var guestAnswerBox = el("textarea", "inp");
-guestAnswerBox.rows = 2;
-guestAnswerBox.readOnly = true;
-var copyReplyBtn = el("button", "g-btn lg tinted", "Copy Reply Code");
-copyReplyBtn.type = "button";
-copyReplyBtn.style.marginTop = "0.5rem";
-guestArea.appendChild(guestAnswerBox);
-guestArea.appendChild(copyReplyBtn);
-rtcDrawer.appendChild(hostArea);
-rtcDrawer.appendChild(guestArea);
-gameView.appendChild(rtcDrawer);
-inviteToggleBtn.onclick = function () {
-rtcDrawer.style.display = rtcDrawer.style.display === "none" ? "flex" : "none";
-};
-// Stage & Contestants
-var stageBox = el("div", "stage-box lg");
-var stageTitle = el("div", "", "🎤 ON STAGE — MAKE THEM LAUGH (IMMUNE)");
-stageTitle.style.color = "#fcd34d";
-stageTitle.style.fontWeight = "800";
-stageTitle.style.fontSize = "0.85rem";
-stageTitle.style.marginBottom = "0.75rem";
-var stageSlot = el("div", "stage-slot");
-stageBox.appendChild(stageTitle);
-stageBox.appendChild(stageSlot);
-gameView.appendChild(stageBox);
-var cLabel = el("div", "", "😐 CONTESTANTS — SMILE, LAUGH, OR BLACK SCREEN = DISQUALIFIED");
-cLabel.style.fontSize = "0.82rem";
-cLabel.style.color = "var(--muted)";
-cLabel.style.fontWeight = "700";
-gameView.appendChild(cLabel);
-var cGrid = el("div", "grid");
-gameView.appendChild(cGrid);
-var sensorCanvas = el("canvas");
-sensorCanvas.width = 80;
-sensorCanvas.height = 60;
-sensorCanvas.style.display = "none";
-document.body.appendChild(sensorCanvas);
-document.body.appendChild(homeView);
-document.body.appendChild(profileView);
-document.body.appendChild(gameView);
-// --- WebRTC & Sensor Logic ---
-var localStream = null, pc = null, dc = null;
-var stageOwner = "local", isEliminated = false, elimReason = "", blackFrames = 0, prevFrame = null;
-var players = { local: null, remote: null };
-syncProfile();
-async function initMedia() {
-if (localStream) return localStream;
-localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-players.local = { name: profile.name + " (You)", pfp: profile.pfp, stream: localStream, eliminated: false, reason: "" };
-return localStream;
-}
-function setupPC() {
-pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:google.com" }] });
-localStream.getTracks().forEach(function (t) { pc.addTrack(t, localStream); });
-pc.ontrack = function (e) {
-if (!players.remote) players.remote = { name: "Friend", pfp: "", stream: e.streams[0], eliminated: false, reason: "" };
-else players.remote.stream = e.streams[0];
-renderBoard();
-};
-pc.ondatachannel = function (e) { bindDC(e.channel); };
-}
-function bindDC(ch) {
-dc = ch;
-dc.onopen = function () {
-sendData({ type: "PROFILE", name: profile.name, pfp: profile.pfp, stage: stageOwner === "local" ? "remote" : "local" });
-};
-dc.onmessage = function (e) {
-var m = JSON.parse(e.data);
-if (m.type === "PROFILE" && players.remote) {
-players.remote.name = m.name; players.remote.pfp = m.pfp;
-if (m.stage) stageOwner = m.stage;
-renderBoard();
-}
-if (m.type === "STAGE") { stageOwner = m.target === "local" ? "remote" : "local"; if (stageOwner === "local") resetSelf(); renderBoard(); }
-if (m.type === "DQ" && players.remote) { players.remote.eliminated = true; players.remote.reason = m.reason; renderBoard(); }
-if (m.type === "RESET") { resetSelf(); if (players.remote) { players.remote.eliminated = false; players.remote.reason = ""; } renderBoard(); }
-};
-}
-function sendData(o) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(o)); }
-createBtn.onclick = async function () {
-try {
-await initMedia();
-stageOwner = "local";
-showView("game");
-hostArea.style.display = "block";
-renderBoard();
-startSensors();
-setupPC();
-bindDC(pc.createDataChannel("game"));
-var offer = await pc.createOffer();
-await pc.setLocalDescription(offer);
-pc.onicecandidate = function (e) {
-if (!e.candidate) hostOfferBox.value = btoa(JSON.stringify(pc.localDescription));
-};
-} catch (err) { alert("Camera & mic permission is required to play."); }
-};
-copyOfferBtn.onclick = function () { navigator.clipboard.writeText(hostOfferBox.value); copyOfferBtn.textContent = "Copied!"; };
-acceptAnswerBtn.onclick = async function () {
-try {
-await pc.setRemoteDescription(JSON.parse(atob(hostAnswerInput.value.trim())));
-rtcDrawer.style.display = "none";
-} catch (err) { alert("Invalid Reply Code."); }
-};
-confirmJoinBtn.onclick = async function () {
-var raw = joinInput.value.trim();
-if (!raw) return alert("Paste the host's invite code first.");
-try {
-await initMedia();
-stageOwner = "remote";
-showView("game");
-guestArea.style.display = "block";
-renderBoard();
-startSensors();
-setupPC();
-await pc.setRemoteDescription(JSON.parse(atob(raw)));
-var ans = await pc.createAnswer();
-await pc.setLocalDescription(ans);
-pc.onicecandidate = function (e) {
-if (!e.candidate) guestAnswerBox.value = btoa(JSON.stringify(pc.localDescription));
-};
-} catch (err) { alert("Could not join room. Check invite code and camera permissions."); }
-};
-copyReplyBtn.onclick = function () { navigator.clipboard.writeText(guestAnswerBox.value); copyReplyBtn.textContent = "Copied!"; };
-resetRoundBtn.onclick = function () {
-resetSelf();
-if (players.remote) { players.remote.eliminated = false; players.remote.reason = ""; }
-sendData({ type: "RESET" });
-renderBoard();
-};
-function eliminateSelf(reason) {
-if (isEliminated || stageOwner === "local") return;
-isEliminated = true; elimReason = reason;
-if (players.local) { players.local.eliminated = true; players.local.reason = reason; }
-sendData({ type: "DQ", reason: reason });
-renderBoard();
-}
-function resetSelf() {
-isEliminated = false; elimReason = ""; blackFrames = 0;
-if (players.local) { players.local.eliminated = false; players.local.reason = ""; }
-}
-function renderBoard() {
-stageSlot.innerHTML = "";
-cGrid.innerHTML = "";
-["local", "remote"].forEach(function (k) {
-var p = players[k];
-if (!p) return;
-var onStage = stageOwner === k;
-var card = el("div", "vcard" + (p.eliminated && !onStage ? " out" : ""));
-var vid = el("video");
-vid.autoplay = true; vid.playsInline = true;
-if (k === "local") { vid.muted = true; vid.id = "localVid"; }
-if (p.stream) vid.srcObject = p.stream;
-card.appendChild(vid);
-if (k === "local" && !onStage) {
-var m = el("div", "meter");
-var mf = el("div", "meter-fill");
-mf.id = "laughFill";
-m.appendChild(mf);
-card.appendChild(m);
-}
-if (!onStage) {
-var sb = el("button", "stage-btn lg", "🎤 Take Stage");
-sb.type = "button";
-sb.onclick = function () {
-stageOwner = k;
-if (k === "local") resetSelf();
-sendData({ type: "STAGE", target: k });
-renderBoard();
-};
-card.appendChild(sb);
-}
-var info = el("div", "v-info");
-var left = el("div");
-left.style.display = "flex"; left.style.alignItems = "center"; left.style.gap = "0.45rem";
-var mp = el("span", "avatar");
-mp.style.width = "22px"; mp.style.height = "22px"; mp.style.fontSize = "0.7rem";
-drawAvatar(mp, p);
-left.appendChild(mp);
-left.appendChild(el("span", "", p.name));
-info.appendChild(left);
-info.appendChild(el("span", "", onStage ? "⭐ STAGE" : p.eliminated ? "❌ OUT" : "😐 IN"));
-card.appendChild(info);
-if (p.eliminated && !onStage) {
-var dq = el("div", "dq");
-dq.appendChild(el("div", "", "DISQUALIFIED"));
-var subDq = el("div", "", p.reason);
-subDq.style.fontSize = "0.85rem"; subDq.style.fontWeight = "500"; subDq.style.marginTop = "0.3rem";
-dq.appendChild(subDq);
-card.appendChild(dq);
-}
-if (onStage) stageSlot.appendChild(card);
-else cGrid.appendChild(card);
-});
-}
-function startSensors() {
-var ctx = sensorCanvas.getContext("2d", { willReadFrequently: true });
-var actx = new (window.AudioContext || window.webkitAudioContext)();
-var src = actx.createMediaStreamSource(localStream);
-var analyser = actx.createAnalyser();
-analyser.fftSize = 256;
-src.connect(analyser);
-var adata = new Uint8Array(analyser.frequencyBinCount);
-function tick() {
-var v = document.getElementById("localVid");
-if (v && v.readyState >= 2 && stageOwner !== "local" && !isEliminated) {
-ctx.drawImage(v, 0, 0, 80, 60);
-var d = ctx.getImageData(0, 0, 80, 60).data;
-var bSum = 0;
-for (var i = 0; i < d.length; i += 4) bSum += (d[i] + d[i+1] + d[i+2]) / 3;
-if ((bSum / 4800) < 14) {
-blackFrames++;
-if (blackFrames > 25) eliminateSelf("Camera went black or covered!");
-} else { blackFrames = 0; }
-var motion = 0;
-if (prevFrame) {
-for (var y = 18; y < 48; y++) {
-for (var x = 24; x < 56; x++) {
-var idx = (y * 80 + x) * 4;
-if (Math.abs(d[idx] - prevFrame[idx]) > 28) motion++;
-}
-}
-}
-prevFrame = new Uint8ClampedArray(d);
-analyser.getByteFrequencyData(adata);
-var vSum = 0;
-for (var j = 0; j < adata.length; j++) vSum += adata[j];
-var combined = Math.min(100, Math.round((motion / 140) * 65 + ((vSum / adata.length) / 45) * 60));
-var fill = document.getElementById("laughFill");
-if (fill) {
-fill.style.width = combined + "%";
-fill.style.background = combined > 75 ? "#ef4444" : combined > 45 ? "#f59e0b" : "#10b981";
-}
-if (combined >= 92) eliminateSelf("Caught smiling or laughing!");
-}
-requestAnimationFrame(tick);
-}
-requestAnimationFrame(tick);
-}
-})();
+  <div id="app"></div>
+  <script src="app.js"></script>
+</body>
+</html>
