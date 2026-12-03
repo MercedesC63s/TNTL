@@ -18,18 +18,19 @@
   document.addEventListener("pointermove", function (e) {
     var items = document.querySelectorAll(".lg");
     for (var i = 0; i < items.length; i++) {
-      var r = items[i].getBoundingClientRect();
-      items[i].style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100) + "%");
-      items[i].style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100) + "%");
+      var item = items.item(i);
+      var r = item.getBoundingClientRect();
+      item.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100) + "%");
+      item.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100) + "%");
     }
   });
 
-  // Random Name Generator
+  // Random Name Generator (never defaults to "Player")
   function generateRandomName() {
-    var adj = ["Silent", "Stoic", "Chill", "Stone", "Sneaky", "Cosmic", "Frosty", "Swift", "Shadow", "Iron"];
-    var noun = ["Fox", "Panda", "Falcon", "Otter", "Tiger", "Koala", "Wolf", "Lynx", "Badger", "Viper"];
-    var a = adj[Math.floor(Math.random() * adj.length)];
-    var n = noun[Math.floor(Math.random() * noun.length)];
+    var adj = new Array("Silent", "Stoic", "Chill", "Stone", "Sneaky", "Cosmic", "Frosty", "Swift", "Shadow", "Iron");
+    var noun = new Array("Fox", "Panda", "Falcon", "Otter", "Tiger", "Koala", "Wolf", "Lynx", "Badger", "Viper");
+    var a = adj.at(Math.floor(Math.random() * adj.length));
+    var n = noun.at(Math.floor(Math.random() * noun.length));
     var num = Math.floor(10 + Math.random() * 89);
     return a + n + num;
   }
@@ -94,11 +95,16 @@
   var gameView = el("div", "view");
   gameView.style.gap = "1.25rem";
 
-  var viewMap = { home: homeView, profile: profileView, lobby: lobbyView, game: gameView };
   var currentView = "home";
   function showView(name) {
-    Object.keys(viewMap).forEach(function (k) { viewMap[k].classList.remove("active"); });
-    viewMap[name].classList.add("active");
+    homeView.classList.remove("active");
+    profileView.classList.remove("active");
+    lobbyView.classList.remove("active");
+    gameView.classList.remove("active");
+    if (name === "home") homeView.classList.add("active");
+    if (name === "profile") profileView.classList.add("active");
+    if (name === "lobby") lobbyView.classList.add("active");
+    if (name === "game") gameView.classList.add("active");
     currentView = name;
   }
 
@@ -180,7 +186,7 @@
   pCard.appendChild(pfpRow);
 
   var emojiRow = el("div", "row");
-  ["😎", "🤡", "🗿", "🐸", "👾", "🦊"].forEach(function (em) {
+  new Array("😎", "🤡", "🗿", "🐸", "👾", "🦊").forEach(function (em) {
     var eb = el("button", "emoji-btn lg", em);
     eb.type = "button";
     eb.onclick = function () {
@@ -271,13 +277,13 @@
   var gameTopBtns = el("div", "row");
   var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
   backToLobbyBtn.type = "button";
-  var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
-  resetRoundBtn.type = "button";
-  resetRoundBtn.style.display = "none";
-  gameTopBtns.appendChild(backToLobbyBtn);
-  gameTopBtns.appendChild(resetRoundBtn);
-  topBar.appendChild(roomBadge);
-  topBar.appendChild(gameTopBtns);
+var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
+resetRoundBtn.type = "button";
+resetRoundBtn.style.display = "none";
+gameTopBtns.appendChild(backToLobbyBtn);
+gameTopBtns.appendChild(resetRoundBtn);
+topBar.appendChild(roomBadge);
+topBar.appendChild(gameTopBtns);
 gameView.appendChild(topBar);
 var stageBox = el("div", "stage-box lg");
 var stageTitle = el("div", "", "🎤 ON STAGE — MAKE THEM LAUGH (IMMUNE)");
@@ -357,7 +363,7 @@ drawAvatar(pfpLarge, profile);
 };
 img.src = r.result;
 };
-r.readAsDataURL(files[0]);
+r.readAsDataURL(files.item(0));
 };
 resetPfpBtn.onclick = function () { profile.pfp = ""; drawAvatar(pfpLarge, profile); };
 saveProfileBtn.onclick = function () {
@@ -367,7 +373,7 @@ syncProfile();
 showView(prevView);
 };
 function renderLeaderboard() {
-var arr = [];
+var arr = new Array();
 players.forEach(function (p, id) {
 arr.push({ id: id, name: p.name, pfp: p.pfp, score: p.score || 0 });
 });
@@ -415,7 +421,7 @@ renderBoard();
 }
 function bindDataConn(conn) {
 conn.on("open", function () {
-var p = players.get(conn.peer) || { name: "Player", pfp: "", score: 0, eliminated: false, reason: "" };
+var p = players.get(conn.peer) || { name: "Guest", pfp: "", score: 0, eliminated: false, reason: "" };
 p.conn = conn;
 players.set(conn.peer, p);
 conn.send({
@@ -425,7 +431,7 @@ pfp: profile.pfp,
 score: profile.score,
 stagePeerId: isHost ? stagePeerId : null,
 gameStarted: isHost ? gameStarted : false,
-peerList: isHost ? Array.from(players.keys()) : []
+peerList: isHost ? Array.from(players.keys()) : new Array()
 });
 if (localStream && !p.call) {
 callPeerMedia(conn.peer);
@@ -511,6 +517,7 @@ if (p.conn && p.conn.open) p.conn.send(msg);
 }
 // CREATE ROOM -> Enables mic & video immediately
 createBtn.onclick = async function () {
+if (typeof Peer === "undefined") return alert("Network library still loading, try again in 1 second.");
 try {
 await enableCameraAndMic();
 isHost = true;
@@ -552,6 +559,7 @@ alert("Please allow camera and microphone access to create a room.");
 };
 // JOIN ROOM -> Joins 5-digit lobby without prompting for mic/cam yet
 confirmJoinBtn.onclick = function () {
+if (typeof Peer === "undefined") return alert("Network library still loading, try again in 1 second.");
 var code = joinCodeInput.value.replace(/\D/g, "").slice(0, 5);
 if (code.length !== 5) return alert("Please enter a valid 5-digit room code.");
 isHost = false;
@@ -581,7 +589,7 @@ peer.on("connection", function (conn) { bindDataConn(conn); });
 peer.on("call", function (call) {
 call.answer(localStream || undefined);
 call.on("stream", function (remoteStream) {
-var p = players.get(call.peer) || { name: "Player", pfp: "", score: 0, eliminated: false, reason: "" };
+var p = players.get(call.peer) || { name: "Guest", pfp: "", score: 0, eliminated: false, reason: "" };
 p.stream = remoteStream;
 players.set(call.peer, p);
 renderBoard();
@@ -717,7 +725,7 @@ if (v && v.readyState >= 2 && stagePeerId !== myId && !isEliminated) {
 ctx.drawImage(v, 0, 0, 80, 60);
 var d = ctx.getImageData(0, 0, 80, 60).data;
 var bSum = 0;
-for (var i = 0; i < d.length; i += 4) bSum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+for (var i = 0; i < d.length; i += 4) bSum += (d.at(i) + d.at(i + 1) + d.at(i + 2)) / 3;
 if ((bSum / 4800) < 14) {
 blackFrames++;
 if (blackFrames > 25) eliminateSelf("Camera went black or covered!");
@@ -729,14 +737,14 @@ if (prevFrame) {
 for (var y = 18; y < 48; y++) {
 for (var x = 24; x < 56; x++) {
 var idx = (y * 80 + x) * 4;
-if (Math.abs(d[idx] - prevFrame[idx]) > 28) motion++;
+if (Math.abs(d.at(idx) - prevFrame.at(idx)) > 28) motion++;
 }
 }
 }
 prevFrame = new Uint8ClampedArray(d);
 analyser.getByteFrequencyData(adata);
 var vSum = 0;
-for (var j = 0; j < adata.length; j++) vSum += adata[j];
+for (var j = 0; j < adata.length; j++) vSum += adata.at(j);
 var combined = Math.min(100, Math.round((motion / 140) * 65 + ((vSum / adata.length) / 45) * 60));
 var fill = document.getElementById("laughFill");
 if (fill) {
