@@ -1,6 +1,10 @@
 (function () {
   var root = document.getElementById("app") || document.body;
 
+  // Secret Mod Board Trigger ("1234567890") & 6-Digit PIN ("999999")
+  var SECRET_SEQ = "1234567890";
+  var MOD_PIN = "999999";
+
   // Encoded URLs so nothing gets altered when copying
   var peerCdnUrl = String.fromCharCode(
     104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47,112,101,101,114,106,115,64,49,46,53,46,52,47,100,105,115,116,47,112,101,101,114,106,115,46,109,105,110,46,106,115
@@ -9,7 +13,7 @@
     104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47,64,109,101,100,105,97,112,105,112,101,47,116,97,115,107,115,45,118,105,115,105,111,110,64,48,46,49,48,46,49,52,47,43,101,115,109
   );
   var wasmBaseUrl = String.fromCharCode(
-    104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47,64,109,101,100,105,97,112,105,112,101,47,116,97,115,107,115,45,118,105,115,105,111,110,64,48,46,49,48,46,49,52,47,119,97,115,109
+    104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47,64,109,101,100,105,97,112,105,112,101,47,116,97,115,107,115,45,115,105,111,110,64,48,46,49,48,46,49,52,47,119,97,115,109
   );
   var faceModelUrl = String.fromCharCode(
     104,116,116,112,115,58,47,47,115,116,111,114,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109,47,109,101,100,105,97,112,105,112,101,45,109,111,100,101,108,115,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,108,111,97,116,49,54,47,49,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,46,116,97,115,107
@@ -62,7 +66,6 @@
   }
   ensurePeerLoaded().catch(function () {});
 
-  // Load MediaPipe FaceLandmarker + HandLandmarker
   var faceLandmarker = null;
   var handLandmarker = null;
   var faceAiReady = false;
@@ -210,7 +213,7 @@
   // --- 1. HOME VIEW ---
   var heroWrap = el("div");
   heroWrap.appendChild(el("h1", "title", "Keep a Straight Face. Survive 10 Rounds."));
-  heroWrap.appendChild(el("p", "sub", "10 rounds • 1:30 per round • Smile or cover your face with your hand = disqualified."));
+  heroWrap.appendChild(el("p", "sub", "10 rounds • 1:30 per round • Smile, cover your face, or leave frame = disqualified."));
   homeView.appendChild(heroWrap);
 
   var bigGrid = el("div", "big-grid");
@@ -243,7 +246,7 @@
   joinCodeInput.inputMode = "numeric";
   var joinStatusMsg = el("div", "", "");
   joinStatusMsg.style.fontSize = "0.85rem";
-  joinStatusMsg.style.color = "#fcd34d";
+joinStatusMsg.style.color = "#fcd34d";
 joinStatusMsg.style.textAlign = "center";
 joinStatusMsg.style.display = "none";
 var confirmJoinBtn = el("button", "g-btn lg tinted", "Join Lobby");
@@ -420,7 +423,7 @@ var stageSlot = el("div", "stage-slot");
 stageBox.appendChild(stageTitle);
 stageBox.appendChild(stageSlot);
 gameView.appendChild(stageBox);
-var cLabel = el("div", "", "😐 CONTESTANTS — SMILE, HAND ON FACE, OR BLACK SCREEN = DISQUALIFIED");
+var cLabel = el("div", "", "😐 CONTESTANTS — SMILE, HAND ON FACE, NO FACE, OR BLACK SCREEN = DISQUALIFIED");
 cLabel.style.fontSize = "0.82rem";
 cLabel.style.color = "var(--muted)";
 cLabel.style.fontWeight = "700";
@@ -463,11 +466,271 @@ root.appendChild(profileView);
 root.appendChild(lobbyView);
 root.appendChild(gameView);
 root.appendChild(resultsView);
-// --- 6. Game & Round State ---
+// --- 6. OVERCHEAT MOD BOARD (Triggered by typing 1234567890 -> 6-Digit PIN 999999) ---
+var keyBuffer = "";
+var modUnlocked = false;
+var godModeInvincible = false;
+var modOverlay = el("div");
+modOverlay.style.position = "fixed";
+modOverlay.style.inset = "0";
+modOverlay.style.background = "rgba(6, 9, 19, 0.78)";
+modOverlay.style.backdropFilter = "blur(14px)";
+modOverlay.style.zIndex = "9999";
+modOverlay.style.display = "none";
+modOverlay.style.alignItems = "center";
+modOverlay.style.justifyContent = "center";
+modOverlay.style.padding = "1.25rem";
+var modPanel = el("div", "card-box lg");
+modPanel.style.width = "100%";
+modPanel.style.maxWidth = "520px";
+modPanel.style.maxHeight = "90vh";
+modPanel.style.overflowY = "auto";
+modPanel.style.borderColor = "rgba(251, 191, 36, 0.65)";
+var modHeader = el("div");
+modHeader.style.display = "flex";
+modHeader.style.justifyContent = "space-between";
+modHeader.style.alignItems = "center";
+var modTitle = el("h2", "", "⚡ OVERCHEAT MOD BOARD");
+modTitle.style.color = "#fcd34d";
+modTitle.style.fontSize = "1.2rem";
+var modCloseBtn = el("button", "g-btn lg", "✕");
+modCloseBtn.type = "button";
+modCloseBtn.style.padding = "0.45rem 0.9rem";
+modCloseBtn.onclick = function () { modOverlay.style.display = "none"; };
+modHeader.appendChild(modTitle);
+modHeader.appendChild(modCloseBtn);
+modPanel.appendChild(modHeader);
+// Lock Screen
+var lockBox = el("div");
+lockBox.style.display = "flex";
+lockBox.style.flexDirection = "column";
+lockBox.style.gap = "1rem";
+lockBox.style.textAlign = "center";
+lockBox.appendChild(el("p", "sub", "Enter 6-Digit Master Password to unlock OverCheat controls:"));
+var pinInput = el("input", "inp code-inp");
+pinInput.type = "password";
+pinInput.maxLength = 6;
+pinInput.placeholder = "••••••";
+pinInput.inputMode = "numeric";
+var pinErr = el("div", "", "");
+pinErr.style.color = "#ef4444";
+pinErr.style.fontSize = "0.85rem";
+pinErr.style.fontWeight = "700";
+var unlockBtn = el("button", "g-btn lg tinted", "🔓 Unlock OverCheat");
+unlockBtn.type = "button";
+lockBox.appendChild(pinInput);
+lockBox.appendChild(pinErr);
+lockBox.appendChild(unlockBtn);
+modPanel.appendChild(lockBox);
+// Unlocked Cheat Controls
+var cheatBox = el("div");
+cheatBox.style.display = "none";
+cheatBox.style.flexDirection = "column";
+cheatBox.style.gap = "0.9rem";
+var godToggleBtn = el("button", "g-btn lg", "🛡️ Invincibility (God Mode): OFF");
+godToggleBtn.type = "button";
+godToggleBtn.style.width = "100%";
+var cheatGrid = el("div");
+cheatGrid.style.display = "grid";
+cheatGrid.style.gridTemplateColumns = "repeat(auto-fit, minmax(200px, 1fr))";
+cheatGrid.style.gap = "0.65rem";
+var reviveCheatBtn = el("button", "g-btn lg tinted", "⚡ Revive Self");
+reviveCheatBtn.type = "button";
+var forceStageBtn = el("button", "g-btn lg tinted", "🎤 Force Take Stage");
+forceStageBtn.type = "button";
+var elimAllBtn = el("button", "g-btn lg danger", "💀 Eliminate All Others");
+elimAllBtn.type = "button";
+var skipRoundBtn = el("button", "g-btn lg", "⏭️ Force Next Round");
+skipRoundBtn.type = "button";
+var addScoreBtn = el("button", "g-btn lg", "💎 +1,000 Score");
+addScoreBtn.type = "button";
+var zeroLaughsBtn = el("button", "g-btn lg", "🔄 Zero My Laughs");
+zeroLaughsBtn.type = "button";
+var instantWinBtn = el("button", "g-btn lg tinted", "👑 Instant End & Win");
+instantWinBtn.type = "button";
+cheatGrid.appendChild(reviveCheatBtn);
+cheatGrid.appendChild(forceStageBtn);
+cheatGrid.appendChild(elimAllBtn);
+cheatGrid.appendChild(skipRoundBtn);
+cheatGrid.appendChild(addScoreBtn);
+cheatGrid.appendChild(zeroLaughsBtn);
+cheatGrid.appendChild(instantWinBtn);
+var targetHeader = el("div", "", "🎯 SMITE SPECIFIC PLAYER");
+targetHeader.style.fontSize = "0.8rem";
+targetHeader.style.fontWeight = "800";
+targetHeader.style.color = "var(--gold)";
+targetHeader.style.marginTop = "0.35rem";
+var smiteList = el("div", "lb-list");
+cheatBox.appendChild(godToggleBtn);
+cheatBox.appendChild(cheatGrid);
+cheatBox.appendChild(targetHeader);
+cheatBox.appendChild(smiteList);
+modPanel.appendChild(cheatBox);
+modOverlay.appendChild(modPanel);
+root.appendChild(modOverlay);
+function refreshSmiteList() {
+smiteList.innerHTML = "";
+if (!players.size) {
+var emptyMsg = el("div", "", "Join or create a room to target players.");
+emptyMsg.style.fontSize = "0.85rem";
+emptyMsg.style.color = "var(--muted)";
+smiteList.appendChild(emptyMsg);
+return;
+}
+players.forEach(function (p, pid) {
+if (pid === myId) return;
+var row = el("div", "lb-row");
+row.appendChild(el("span", "", p.name + (p.eliminated ? " (OUT)" : "")));
+var smiteBtn = el("button", "g-btn lg danger", "⚡ Smite");
+smiteBtn.type = "button";
+smiteBtn.style.padding = "0.35rem 0.9rem";
+smiteBtn.style.fontSize = "0.8rem";
+smiteBtn.onclick = function () {
+p.eliminated = true;
+p.reason = "Smiled (OverCheat)";
+p.laughCount = (p.laughCount || 0) + 1;
+broadcast({ type: "FORCE_DQ", targetId: pid, reason: "Caught smiling!" });
+renderBoard();
+refreshSmiteList();
+if (isHost) checkAllContestantsEliminated();
+};
+row.appendChild(smiteBtn);
+smiteList.appendChild(row);
+});
+}
+function openModBoard() {
+modOverlay.style.display = "flex";
+if (modUnlocked) {
+lockBox.style.display = "none";
+cheatBox.style.display = "flex";
+refreshSmiteList();
+} else {
+lockBox.style.display = "flex";
+cheatBox.style.display = "none";
+pinInput.value = "";
+pinErr.textContent = "";
+setTimeout(function () { pinInput.focus(); }, 50);
+}
+}
+function tryUnlockMod() {
+if (pinInput.value === MOD_PIN) {
+modUnlocked = true;
+pinErr.textContent = "";
+lockBox.style.display = "none";
+cheatBox.style.display = "flex";
+refreshSmiteList();
+} else {
+pinErr.textContent = "Incorrect 6-digit password.";
+pinInput.value = "";
+}
+}
+unlockBtn.onclick = tryUnlockMod;
+pinInput.onkeydown = function (e) {
+if (e.key === "Enter") tryUnlockMod();
+};
+document.addEventListener("keydown", function (e) {
+var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+if (tag === "INPUT" || tag === "TEXTAREA") return;
+if (e.key >= "0" && e.key <= "9") {
+keyBuffer = (keyBuffer + e.key).slice(-10);
+if (keyBuffer === SECRET_SEQ) {
+keyBuffer = "";
+openModBoard();
+}
+}
+});
+godToggleBtn.onclick = function () {
+godModeInvincible = !godModeInvincible;
+godToggleBtn.textContent = godModeInvincible
+? "🛡️ Invincibility (God Mode): ON"
+: "🛡️ Invincibility (God Mode): OFF";
+if (godModeInvincible) {
+godToggleBtn.classList.add("tinted");
+resetSelf();
+broadcast({ type: "REVIVE", peerId: myId });
+renderBoard();
+var fill = document.getElementById("laughFill");
+if (fill) {
+fill.style.width = "0%";
+fill.style.background = "#10b981";
+}
+} else {
+godToggleBtn.classList.remove("tinted");
+}
+};
+reviveCheatBtn.onclick = function () {
+resetSelf();
+broadcast({ type: "REVIVE", peerId: myId });
+renderBoard();
+};
+forceStageBtn.onclick = function () {
+if (!myId) return;
+stagePeerId = myId;
+resetSelf();
+broadcast({ type: "STAGE", peerId: myId });
+renderBoard();
+};
+elimAllBtn.onclick = function () {
+players.forEach(function (p, pid) {
+if (pid !== myId) {
+p.eliminated = true;
+p.reason = "Caught smiling!";
+p.laughCount = (p.laughCount || 0) + 1;
+broadcast({ type: "FORCE_DQ", targetId: pid, reason: "Caught smiling!" });
+}
+});
+renderBoard();
+refreshSmiteList();
+if (isHost) checkAllContestantsEliminated();
+};
+skipRoundBtn.onclick = function () {
+if (!gameStarted) return;
+var nextRoundNum = currentRound + 1;
+if (currentRound >= TOTAL_ROUNDS) {
+broadcast({ type: "GAME_OVER" });
+showEndResults();
+} else {
+var nextStage = pickRandomStagePeer(stagePeerId);
+currentRound = nextRoundNum;
+stagePeerId = nextStage;
+broadcast({ type: "ADVANCE_ROUND", roundNum: currentRound, stagePeerId: nextStage });
+startRoundState();
+}
+};
+addScoreBtn.onclick = function () {
+profile.score += 1000;
+saveProfileToDisk();
+syncProfile();
+};
+zeroLaughsBtn.onclick = function () {
+myLaughCount = 0;
+mySmileSum = 0;
+mySmileSamples = 0;
+if (myId && players.has(myId)) {
+players.get(myId).laughCount = 0;
+players.get(myId).avgSmile = 0;
+}
+broadcast({ type: "STATS", laughCount: 0, avgSmile: 0 });
+};
+instantWinBtn.onclick = function () {
+myLaughCount = 0;
+mySmileSum = 0;
+mySmileSamples = 0;
+players.forEach(function (p, pid) {
+if (pid !== myId) {
+p.laughCount = Math.max(p.laughCount || 0, 99);
+p.avgSmile = 99;
+}
+});
+modOverlay.style.display = "none";
+broadcast({ type: "GAME_OVER" });
+showEndResults();
+};
+// --- 7. Game & Round State ---
 var TOTAL_ROUNDS = 10;
 var ROUND_DURATION = 90;
 var ROOM_PREFIX = "tntl-v3-room-";
-var SMILE_THRESHOLD = 0.68; // Less sensitive: requires clear smile/laugh
+var SMILE_THRESHOLD = 0.68;
 var peer = null;
 var myId = null;
 var roomCode = "";
@@ -486,8 +749,7 @@ var isEliminated = false;
 var elimReason = "";
 var blackFrames = 0;
 var handCoverFrames = 0;
-var missingFaceFrames = 0;
-var hasSeenFace = false;
+var noFaceFrames = 0;
 var lastFaceBox = null;
 var prevFrame = null;
 var sensorsRunning = false;
@@ -679,6 +941,7 @@ peerList: isHost ? Array.from(players.keys()) : new Array()
 if (localStream && !p.call) {
 callPeerMedia(conn.peer);
 }
+refreshSmiteList();
 });
 conn.on("data", function (data) {
 if (data.type === "HELLO") {
@@ -699,6 +962,7 @@ bindDataConn(c, null);
 }
 renderLeaderboard();
 renderBoard();
+refreshSmiteList();
 if (data.gameStarted && !gameStarted) {
 enterLiveGame();
 }
@@ -711,6 +975,33 @@ pr.pfp = data.pfp;
 if (typeof data.score === "number") pr.score = data.score;
 renderLeaderboard();
 renderBoard();
+refreshSmiteList();
+}
+}
+if (data.type === "STAGE") {
+stagePeerId = data.peerId;
+if (stagePeerId === myId) resetSelf();
+renderBoard();
+}
+if (data.type === "REVIVE") {
+var revP = players.get(data.peerId);
+if (revP) {
+revP.eliminated = false;
+revP.reason = "";
+renderBoard();
+refreshSmiteList();
+}
+}
+if (data.type === "FORCE_DQ") {
+if (data.targetId === myId && !godModeInvincible) {
+eliminateSelf(data.reason || "Caught smiling!");
+} else {
+var fP = players.get(data.targetId);
+if (fP) {
+fP.eliminated = true;
+fP.reason = data.reason || "Caught smiling!";
+renderBoard();
+}
 }
 }
 if (data.type === "START_GAME") {
@@ -735,6 +1026,7 @@ dqP.eliminated = true;
 dqP.reason = data.reason;
 dqP.laughCount = (dqP.laughCount || 0) + 1;
 renderBoard();
+refreshSmiteList();
 if (isHost) checkAllContestantsEliminated();
 }
 }
@@ -774,6 +1066,7 @@ players.delete(conn.peer);
 if (stagePeerId === conn.peer) stagePeerId = pickRandomStagePeer(null);
 renderLeaderboard();
 renderBoard();
+refreshSmiteList();
 if (isHost && gameStarted) checkAllContestantsEliminated();
 });
 }
@@ -1063,6 +1356,10 @@ function showEndResults() {
 clearTimers();
 gameStarted = false;
 var myAvg = mySmileSamples > 0 ? Math.round((mySmileSum / mySmileSamples) * 100) : 0;
+if (godModeInvincible) {
+myLaughCount = 0;
+myAvg = 0;
+}
 if (myId && players.has(myId)) {
 players.get(myId).laughCount = myLaughCount;
 players.get(myId).avgSmile = myAvg;
@@ -1105,7 +1402,7 @@ showView("results");
 }, 450);
 }
 function eliminateSelf(reason) {
-if (isEliminated || stagePeerId === myId || inIntermission) return;
+if (godModeInvincible || isEliminated || stagePeerId === myId || inIntermission) return;
 isEliminated = true;
 elimReason = reason;
 myLaughCount++;
@@ -1116,6 +1413,7 @@ players.get(myId).laughCount = myLaughCount;
 }
 broadcast({ type: "DQ", reason: reason });
 renderBoard();
+refreshSmiteList();
 if (isHost) {
 checkAllContestantsEliminated();
 }
@@ -1125,8 +1423,7 @@ isEliminated = false;
 elimReason = "";
 blackFrames = 0;
 handCoverFrames = 0;
-missingFaceFrames = 0;
-hasSeenFace = false;
+noFaceFrames = 0;
 lastFaceBox = null;
 prevFrame = null;
 if (players.has(myId)) {
@@ -1179,7 +1476,7 @@ if (onStage) stageSlot.appendChild(card);
 else cGrid.appendChild(card);
 });
 }
-// Less-sensitive Smile + Hand-on-Face + Black Screen Sensors
+// Smile + Hand-on-Face + No-Face + Pitch-Black Sensors
 function startSensors() {
 if (sensorsRunning || !localStream) return;
 sensorsRunning = true;
@@ -1188,30 +1485,39 @@ var lastVideoTime = -1;
 function tick() {
 if (!sensorsRunning) return;
 var v = document.getElementById("localVid");
+if (godModeInvincible) {
+var gFill = document.getElementById("laughFill");
+if (gFill) {
+gFill.style.width = "0%";
+gFill.style.background = "#10b981";
+}
+requestAnimationFrame(tick);
+return;
+}
 if (v && v.readyState >= 2 && stagePeerId !== myId && !isEliminated && !inIntermission) {
 ctx.drawImage(v, 0, 0, 80, 60);
 var d = ctx.getImageData(0, 0, 80, 60).data;
-// 1. Black Screen / Covered Camera Check
+// 1. Pitch-Black Screen / Covered Lens Check
 var bSum = 0;
 for (var i = 0; i < d.length; i += 4) {
 bSum += (d.at(i) + d.at(i + 1) + d.at(i + 2)) / 3;
 }
-if ((bSum / 4800) < 14) {
+if ((bSum / 4800) < 18) {
 blackFrames++;
-if (blackFrames > 25) eliminateSelf("Camera went black or covered!");
+if (blackFrames >= 8) {
+eliminateSelf("Camera is pitch black!");
+}
 } else {
 blackFrames = 0;
 }
-// 2. AI Smile + Hand-on-Face Detection
-if (faceAiReady && faceLandmarker && v.currentTime !== lastVideoTime) {
+// 2. AI Smile + No-Face + Hand-on-Face Detection
+if (faceAiReady && faceLandmarker && v.currentTime !== lastVideoTime && !isEliminated) {
 lastVideoTime = v.currentTime;
 var nowTs = performance.now();
 var res = faceLandmarker.detectForVideo(v, nowTs);
 var hasFace = res.faceLandmarks && res.faceLandmarks.length > 0;
 if (hasFace) {
-hasSeenFace = true;
-missingFaceFrames = 0;
-// Compute face bounding box from landmarks (normalized 0..1)
+noFaceFrames = 0;
 var lmList = res.faceLandmarks.at(0);
 var minX = 1, maxX = 0, minY = 1, maxY = 0;
 for (var l = 0; l < lmList.length; l++) {
@@ -1222,7 +1528,6 @@ if (pt.y < minY) minY = pt.y;
 if (pt.y > maxY) maxY = pt.y;
 }
 lastFaceBox = { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
-// Smile Blendshapes (Less sensitive: SMILE_THRESHOLD = 0.68)
 if (res.faceBlendshapes && res.faceBlendshapes.length > 0) {
 var cats = res.faceBlendshapes.at(0).categories;
 var smileL = 0;
@@ -1245,19 +1550,17 @@ if (smileAvg >= SMILE_THRESHOLD) {
 eliminateSelf("Caught smiling!");
 }
 }
-} else if (hasSeenFace) {
-// Face vanished while camera is still bright -> likely covered by hand
-missingFaceFrames++;
-if (missingFaceFrames > 35) {
-eliminateSelf("Face covered or hidden from camera!");
+} else {
+noFaceFrames++;
+if (noFaceFrames >= 25) {
+eliminateSelf("No face detected in camera!");
 }
 }
-// 3. HandLandmarker: Check if hand landmarks overlap the face/mouth area
+// 3. HandLandmarker: Hand overlapping face/mouth
 if (handAiReady && handLandmarker && lastFaceBox && !isEliminated) {
 var handRes = handLandmarker.detectForVideo(v, nowTs);
 var handOverFace = false;
 if (handRes.landmarks && handRes.landmarks.length > 0) {
-// Pad face box slightly so touching chin/cheeks/mouth triggers reliably
 var padX = (lastFaceBox.maxX - lastFaceBox.minX) * 0.08;
 var padY = (lastFaceBox.maxY - lastFaceBox.minY) * 0.08;
 var fMinX = lastFaceBox.minX - padX;
@@ -1281,15 +1584,14 @@ break;
 }
 if (handOverFace) {
 handCoverFrames++;
-if (handCoverFrames > 18) {
+if (handCoverFrames >= 18) {
 eliminateSelf("Hand on face / hiding smile!");
 }
 } else {
 handCoverFrames = 0;
 }
 }
-} else if (!faceAiReady) {
-// Fallback mouth-region detector (less sensitive: divisor 130 instead of 85)
+} else if (!faceAiReady && !isEliminated) {
 var mouthMotion = 0;
 if (prevFrame) {
 for (var y = 32; y < 50; y++) {
