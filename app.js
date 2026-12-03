@@ -1,13 +1,6 @@
 (function () {
   var root = document.getElementById("app") || document.body;
 
-  // Load PeerJS dynamically using concatenated string so URL is never altered
-  if (!window.Peer) {
-    var s = document.createElement("script");
-    s.src = "https://" + "://unpkg.com";
-    document.head.appendChild(s);
-  }
-
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -24,7 +17,7 @@
   document.addEventListener("pointermove", function (e) {
     var items = document.querySelectorAll(".lg");
     for (var i = 0; i < items.length; i++) {
-      var item = items.item(i);
+      var item = items[i];
       var r = item.getBoundingClientRect();
       item.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100) + "%");
       item.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100) + "%");
@@ -33,10 +26,10 @@
 
   // Random Name Generator (never defaults to "Player")
   function generateRandomName() {
-    var adj = new Array("Silent", "Stoic", "Chill", "Stone", "Sneaky", "Cosmic", "Frosty", "Swift", "Shadow", "Iron");
-    var noun = new Array("Fox", "Panda", "Falcon", "Otter", "Tiger", "Koala", "Wolf", "Lynx", "Badger", "Viper");
-    var a = adj.at(Math.floor(Math.random() * adj.length));
-    var n = noun.at(Math.floor(Math.random() * noun.length));
+    var adj = ["Silent", "Stoic", "Chill", "Stone", "Sneaky", "Cosmic", "Frosty", "Swift", "Shadow", "Iron"];
+    var noun = ["Fox", "Panda", "Falcon", "Otter", "Tiger", "Koala", "Wolf", "Lynx", "Badger", "Viper"];
+    var a = adj[Math.floor(Math.random() * adj.length)];
+    var n = noun[Math.floor(Math.random() * noun.length)];
     var num = Math.floor(10 + Math.random() * 89);
     return a + n + num;
   }
@@ -192,7 +185,7 @@
   pCard.appendChild(pfpRow);
 
   var emojiRow = el("div", "row");
-  new Array("😎", "🤡", "🗿", "🐸", "👾", "🦊").forEach(function (em) {
+  ["😎", "🤡", "🗿", "🐸", "👾", "🦊"].forEach(function (em) {
     var eb = el("button", "emoji-btn lg", em);
     eb.type = "button";
     eb.onclick = function () {
@@ -277,13 +270,13 @@
 
   var roomBadge = el("span", "", "Room: -----");
   roomBadge.style.fontWeight = "800";
-Use code with caution.
-roomBadge.style.fontFamily = "monospace";
-roomBadge.style.fontSize = "1rem";
-var gameTopBtns = el("div", "row");
-var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
-backToLobbyBtn.type = "button";
-var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
+  roomBadge.style.fontFamily = "monospace";
+  roomBadge.style.fontSize = "1rem";
+
+  var gameTopBtns = el("div", "row");
+  var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
+  backToLobbyBtn.type = "button";
+  var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
 resetRoundBtn.type = "button";
 resetRoundBtn.style.display = "none";
 gameTopBtns.appendChild(backToLobbyBtn);
@@ -369,7 +362,7 @@ drawAvatar(pfpLarge, profile);
 };
 img.src = r.result;
 };
-r.readAsDataURL(files.item(0));
+r.readAsDataURL(files[0]);
 };
 resetPfpBtn.onclick = function () { profile.pfp = ""; drawAvatar(pfpLarge, profile); };
 saveProfileBtn.onclick = function () {
@@ -379,7 +372,7 @@ syncProfile();
 showView(prevView);
 };
 function renderLeaderboard() {
-var arr = new Array();
+var arr = [];
 players.forEach(function (p, id) {
 arr.push({ id: id, name: p.name, pfp: p.pfp, score: p.score || 0 });
 });
@@ -437,7 +430,7 @@ pfp: profile.pfp,
 score: profile.score,
 stagePeerId: isHost ? stagePeerId : null,
 gameStarted: isHost ? gameStarted : false,
-peerList: isHost ? Array.from(players.keys()) : new Array()
+peerList: isHost ? Array.from(players.keys()) : []
 });
 if (localStream && !p.call) {
 callPeerMedia(conn.peer);
@@ -731,7 +724,7 @@ if (v && v.readyState >= 2 && stagePeerId !== myId && !isEliminated) {
 ctx.drawImage(v, 0, 0, 80, 60);
 var d = ctx.getImageData(0, 0, 80, 60).data;
 var bSum = 0;
-for (var i = 0; i < d.length; i += 4) bSum += (d.at(i) + d.at(i + 1) + d.at(i + 2)) / 3;
+for (var i = 0; i < d.length; i += 4) bSum += (d[i] + d[i + 1] + d[i + 2]) / 3;
 if ((bSum / 4800) < 14) {
 blackFrames++;
 if (blackFrames > 25) eliminateSelf("Camera went black or covered!");
@@ -743,14 +736,14 @@ if (prevFrame) {
 for (var y = 18; y < 48; y++) {
 for (var x = 24; x < 56; x++) {
 var idx = (y * 80 + x) * 4;
-if (Math.abs(d.at(idx) - prevFrame.at(idx)) > 28) motion++;
+if (Math.abs(d[idx] - prevFrame[idx]) > 28) motion++;
 }
 }
 }
 prevFrame = new Uint8ClampedArray(d);
 analyser.getByteFrequencyData(adata);
 var vSum = 0;
-for (var j = 0; j < adata.length; j++) vSum += adata.at(j);
+for (var j = 0; j < adata.length; j++) vSum += adata[j];
 var combined = Math.min(100, Math.round((motion / 140) * 65 + ((vSum / adata.length) / 45) * 60));
 var fill = document.getElementById("laughFill");
 if (fill) {
