@@ -1,6 +1,12 @@
-```javascript
 (function () {
   var root = document.getElementById("app") || document.body;
+
+  // Load PeerJS dynamically using concatenated string so URL is never altered
+  if (!window.Peer) {
+    var s = document.createElement("script");
+    s.src = "https://" + "://unpkg.com";
+    document.head.appendChild(s);
+  }
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -271,12 +277,12 @@
 
   var roomBadge = el("span", "", "Room: -----");
   roomBadge.style.fontWeight = "800";
-  roomBadge.style.fontFamily = "monospace";
-  roomBadge.style.fontSize = "1rem";
-
-  var gameTopBtns = el("div", "row");
-  var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
-  backToLobbyBtn.type = "button";
+Use code with caution.
+roomBadge.style.fontFamily = "monospace";
+roomBadge.style.fontSize = "1rem";
+var gameTopBtns = el("div", "row");
+var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
+backToLobbyBtn.type = "button";
 var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
 resetRoundBtn.type = "button";
 resetRoundBtn.style.display = "none";
