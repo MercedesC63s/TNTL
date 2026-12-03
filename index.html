@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Try Not To Laugh — Liquid Glass WebRTC</title>
+  <script src="https://unpkg.com"></script>
   <style>
     :root {
       --bg: #060913;
@@ -12,6 +13,7 @@
       --muted: #cbd5e1;
       --danger: #ef4444;
       --success: #10b981;
+      --gold: #fbbf24;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; }
     body {
@@ -70,7 +72,7 @@
     .avatar {
       width: 36px; height: 36px; border-radius: 50%;
       background: linear-gradient(135deg, rgba(139,92,246,0.85), rgba(236,72,153,0.85));
-      display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; flex-shrink: 0;
     }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -78,7 +80,7 @@
     .view.active { display: flex; flex-direction: column; }
     @keyframes popIn { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-    .home { justify-content: center; align-items: center; text-align: center; gap: 2.4rem; }
+    .home { justify-content: center; align-items: center; text-align: center; gap: 2.2rem; }
     .title { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; }
     .sub { color: var(--muted); font-size: 1.08rem; max-width: 540px; margin: 0.85rem auto 0; line-height: 1.5; }
 
@@ -99,20 +101,25 @@
     .big-desc { font-size: 0.95rem; color: var(--muted); }
 
     .g-btn {
-      padding: 0.78rem 1.5rem; border-radius: 999px; font-weight: 600; font-size: 0.95rem;
+      padding: 0.8rem 1.6rem; border-radius: 999px; font-weight: 600; font-size: 0.95rem;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
       transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
     .g-btn:hover { transform: translateY(-2px) scale(1.03); border-color: rgba(255,255,255,0.55); }
-    .g-btn.tinted { background: linear-gradient(135deg, rgba(139,92,246,0.55), rgba(236,72,153,0.55)); }
+    .g-btn.tinted { background: linear-gradient(135deg, rgba(139,92,246,0.58), rgba(236,72,153,0.58)); }
     .g-btn.danger { background: linear-gradient(135deg, rgba(239,68,68,0.65), rgba(185,28,28,0.65)); }
+    .g-btn.gold { background: linear-gradient(135deg, rgba(245,158,11,0.65), rgba(217,119,6,0.65)); color: #fff; font-weight: 700; }
 
     .inp {
-      width: 100%; padding: 0.8rem 1.05rem; border-radius: 14px;
+      width: 100%; padding: 0.85rem 1.1rem; border-radius: 16px;
       border: 1px solid rgba(255,255,255,0.22); background: rgba(15,23,42,0.55);
-      backdrop-filter: blur(16px); color: #fff; font-size: 0.95rem; outline: none;
+      backdrop-filter: blur(16px); color: #fff; font-size: 1rem; outline: none;
     }
-    .inp:focus { border-color: rgba(255,255,255,0.6); }
+    .inp:focus { border-color: rgba(255,255,255,0.65); }
+    .code-inp {
+      font-size: 1.75rem; font-weight: 800; letter-spacing: 0.35em; text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
 
     .card-box { border-radius: 28px; padding: 2rem; display: flex; flex-direction: column; gap: 1.25rem; }
     .pfp-lg {
@@ -126,6 +133,29 @@
     .emoji-btn { width: 44px; height: 44px; border-radius: 50%; font-size: 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
     .emoji-btn:hover { transform: scale(1.18); }
 
+    /* Lobby & Leaderboard */
+    .code-banner {
+      display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+      padding: 1.25rem; border-radius: 22px; background: rgba(15,23,42,0.45);
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .code-digits {
+      font-size: 2.6rem; font-weight: 900; letter-spacing: 0.28em; padding-left: 0.28em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: linear-gradient(135deg, #fff, #c4b5fd);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .lb-list { display: flex; flex-direction: column; gap: 0.6rem; width: 100%; }
+    .lb-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.75rem 1.1rem; border-radius: 16px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    }
+    .lb-left { display: flex; align-items: center; gap: 0.75rem; font-weight: 600; }
+    .lb-rank { font-weight: 800; width: 26px; color: var(--gold); }
+    .lb-pts { font-weight: 800; color: #6ee7b7; font-size: 0.92rem; }
+
+    /* Stage & Video Grid */
     .stage-box { border-radius: 26px; padding: 1.35rem; display: flex; flex-direction: column; align-items: center; border-color: rgba(251,191,36,0.5); }
     .stage-slot { width: 100%; max-width: 560px; aspect-ratio: 16/9; background: #000; border-radius: 18px; overflow: hidden; position: relative; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
@@ -135,13 +165,6 @@
     video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
     .v-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 0.55rem 0.8rem; background: linear-gradient(transparent, rgba(0,0,0,0.88)); display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
     .meter { position: absolute; top: 10px; left: 10px; right: 10px; height: 6px; background: rgba(255,255,255,0.25); border-radius: 999px; overflow: hidden; }
-    .meter-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.1s, background 0.15s; }
-    .stage-btn { position: absolute; top: 22px; right: 10px; padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 999px; cursor: pointer; z-index: 5; }
-    .dq { position: absolute; inset: 0; background: rgba(220,38,38,0.84); backdrop-filter: blur(8px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 1rem; font-weight: 900; font-size: 1.2rem; }
-  </style>
-</head>
-<body>
-  <div id="app"></div>
-  <script src="app.js"></script>
-</body>
-</html>
+.meter-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.1s, background 0.15s; }
+.stage-btn { position: absolute; top: 22px; right: 10px; padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 999px; cursor: pointer; z-index: 5; }
+.dq { position: absolute; inset: 0; background: rgba(220,38,38,0.84); backdrop-filter: blur(8px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 1rem; font-weight: 900; font-size: 1.2rem; }
