@@ -9,7 +9,7 @@
     :root {
       --bg-dark: #090d16;
       --card-bg: rgba(30, 41, 59, 0.65);
-      --border: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
       --primary: #8b5cf6;
       --primary-glow: rgba(139, 92, 246, 0.45);
       --secondary: #ec4899;
@@ -25,7 +25,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
 
     body {
@@ -47,6 +47,7 @@
       z-index: -1;
       opacity: 0.4;
       animation: float 10s ease-in-out infinite alternate;
+      pointer-events: none;
     }
     .orb-1 { width: 350px; height: 350px; background: var(--primary); top: -80px; left: -80px; }
     .orb-2 { width: 300px; height: 300px; background: var(--secondary); bottom: -60px; right: -60px; animation-delay: -5s; }
@@ -63,7 +64,7 @@
       align-items: center;
       padding: 1rem 2rem;
       backdrop-filter: blur(12px);
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.65);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
@@ -82,15 +83,16 @@
       cursor: pointer;
     }
 
-    /* Top-Right Profile Trigger */
+    /* Top-Right Profile Pill */
     .profile-pill {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      padding: 0.35rem 0.9rem 0.35rem 0.4rem;
+      padding: 0.35rem 0.95rem 0.35rem 0.4rem;
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 999px;
+      color: var(--text);
       cursor: pointer;
       transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
@@ -103,7 +105,6 @@
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      object-fit: cover;
       background: linear-gradient(135deg, var(--primary), var(--secondary));
       display: flex;
       align-items: center;
@@ -144,7 +145,7 @@
       justify-content: center;
       align-items: center;
       text-align: center;
-      gap: 2.5rem;
+      gap: 2.25rem;
     }
 
     .hero-title {
@@ -157,7 +158,7 @@
       color: var(--muted);
       font-size: 1.1rem;
       max-width: 540px;
-      margin-top: 0.75rem;
+      margin: 0.75rem auto 0;
     }
 
     .big-actions {
@@ -170,7 +171,7 @@
 
     .big-btn {
       position: relative;
-      padding: 2.5rem 2rem;
+      padding: 2.75rem 2rem;
       border-radius: 24px;
       border: 1px solid var(--border);
       background: var(--card-bg);
@@ -182,7 +183,6 @@
       align-items: center;
       gap: 0.75rem;
       transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      overflow: hidden;
     }
     .big-btn:hover {
       transform: translateY(-6px) scale(1.02);
@@ -196,27 +196,27 @@
       box-shadow: 0 15px 40px var(--secondary-glow);
     }
     .big-btn-icon {
-      font-size: 3rem;
+      font-size: 3.25rem;
       transition: transform 0.3s ease;
     }
     .big-btn:hover .big-btn-icon {
-      transform: scale(1.15) rotate(-5deg);
+      transform: scale(1.15) rotate(-6deg);
     }
     .big-btn-title {
-      font-size: 1.5rem;
+      font-size: 1.65rem;
       font-weight: 800;
     }
     .big-btn-desc {
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       color: var(--muted);
     }
 
-    /* Join Drawer / Input Box */
+    /* Join Drawer */
     .join-box {
       display: none;
       gap: 0.75rem;
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       background: var(--card-bg);
       padding: 1rem;
       border-radius: 16px;
@@ -230,7 +230,7 @@
       padding: 0.75rem 1rem;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.85);
       color: var(--text);
       font-size: 1rem;
       outline: none;
@@ -250,14 +250,18 @@
       transition: all 0.2s ease;
       background: linear-gradient(135deg, var(--primary), var(--secondary));
       color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
     }
     .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
-    .btn.secondary { background: rgba(51, 65, 85, 0.8); }
+    .btn.secondary { background: rgba(51, 65, 85, 0.85); }
     .btn.danger { background: var(--danger); }
 
     /* PROFILE PAGE */
     #profileView {
-      max-width: 520px;
+      max-width: 500px;
       justify-content: center;
     }
     .profile-card {
@@ -269,7 +273,7 @@
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
     .profile-header {
       display: flex;
@@ -283,8 +287,8 @@
       gap: 1rem;
     }
     .pfp-large {
-      width: 110px;
-      height: 110px;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--primary), var(--secondary));
       display: flex;
@@ -300,6 +304,13 @@
     .pfp-large:hover { transform: scale(1.05); }
     .pfp-large img { width: 100%; height: 100%; object-fit: cover; }
 
+    .pfp-buttons {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
     .preset-avatars {
       display: flex;
       gap: 0.5rem;
@@ -307,16 +318,29 @@
       justify-content: center;
     }
     .preset-btn {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.7);
+      background: rgba(15, 23, 42, 0.75);
       font-size: 1.25rem;
       cursor: pointer;
       transition: transform 0.2s;
     }
     .preset-btn:hover { transform: scale(1.15); border-color: var(--accent); }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      text-align: left;
+    }
+    .field-group label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
 
     /* GAME ROOM VIEW */
     #gameView { gap: 1.25rem; }
@@ -343,36 +367,35 @@
 
     /* Top Stage */
     .stage-section {
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.12), rgba(15, 23, 42, 0.6));
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.65));
       border: 2px solid rgba(245, 158, 11, 0.5);
       border-radius: 20px;
       padding: 1.25rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      box-shadow: 0 10px 35px rgba(245, 158, 11, 0.12);
-    }
-    .stage-label {
-      color: var(--accent);
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      font-size: 0.85rem;
-      margin-bottom: 0.75rem;
-    }
-    .stage-container {
-      width: 100%;
-      max-width: 560px;
-      aspect-ratio: 16 / 9;
-      background: #000;
-      border-radius: 14px;
-      overflow: hidden;
-      position: relative;
-    }
-
-    /* Bottom Contestants */
-    .contestants-label {
-      font-size: 0.85rem;
-      color: var(--muted);
+box-shadow: 0 10px 35px rgba(245, 158, 11, 0.12);
+}
+.stage-label {
+color: var(--accent);
+font-weight: 800;
+letter-spacing: 0.08em;
+font-size: 0.85rem;
+margin-bottom: 0.75rem;
+}
+.stage-container {
+width: 100%;
+max-width: 560px;
+aspect-ratio: 16 / 9;
+background: #000;
+border-radius: 14px;
+overflow: hidden;
+position: relative;
+}
+/* Bottom Contestants */
+.contestants-label {
+font-size: 0.85rem;
+color: var(--muted);
 font-weight: 700;
 letter-spacing: 0.06em;
 }
@@ -434,7 +457,6 @@ font-weight: 600;
 width: 22px;
 height: 22px;
 border-radius: 50%;
-object-fit: cover;
 background: var(--primary);
 display: inline-flex;
 align-items: center;
@@ -467,7 +489,7 @@ padding: 0.3rem 0.65rem;
 font-size: 0.75rem;
 border-radius: 8px;
 border: none;
-background: rgba(245, 158, 11, 0.9);
+background: rgba(245, 158, 11, 0.92);
 color: #000;
 font-weight: 800;
 cursor: pointer;
@@ -533,6 +555,8 @@ Save & Return
 Room ID:
 Connecting...
 Copy ID
+
+
 Loading Sensors...
 Reset Round
 
@@ -540,10 +564,10 @@ Reset Round
 
 😐 CONTESTANTS — SMILE, LAUGH, OR BLACK SCREEN = DISQUALIFIED
 import { FaceLandmarker, FilesetResolver } from "jsdelivr.net";
-// --- Profile State (Persisted in localStorage) ---
+// --- Profile State (Saved in localStorage) ---
 let userProfile = {
 name: localStorage.getItem("tntl_name") || "Player",
-pfp: localStorage.getItem("tntl_pfp") || "" // Data URL or Emoji
+pfp: localStorage.getItem("tntl_pfp") || ""
 };
 let previousView = "homeView";
 // --- Game & WebRTC State ---
@@ -556,7 +580,6 @@ let faceLandmarker = null;
 let isEliminated = false;
 let eliminationReason = "";
 let blackFramesCount = 0;
-// peerId -> { name, pfp, stream, call, conn, eliminated, reason }
 const players = new Map();
 // --- Navigation & Profile UI ---
 const views = ["homeView", "profileView", "gameView"];
@@ -581,7 +604,6 @@ document.getElementById("navUsername").textContent = userProfile.name;
 renderAvatarElement(document.getElementById("navAvatar"), userProfile);
 renderAvatarElement(document.getElementById("profileLargeAvatar"), userProfile);
 document.getElementById("profileNameInput").value = userProfile.name;
-// Update live room if already connected
 if (myId && players.has(myId)) {
 const me = players.get(myId);
 me.name = userProfile.name + " (You)";
@@ -593,7 +615,7 @@ renderBoard();
 syncProfileUI();
 document.getElementById("openProfileBtn").onclick = () => {
 const current = views.find((v) => document.getElementById(v).classList.contains("active"));
-if (current !== "profileView") previousView = current;
+if (current && current !== "profileView") previousView = current;
 switchView("profileView");
 };
 document.getElementById("profileBackBtn").onclick = () => switchView(previousView);
@@ -605,7 +627,6 @@ const file = e.target.files[0];
 if (!file) return;
 const reader = new FileReader();
 reader.onload = () => {
-// Resize image via canvas so WebRTC data packets stay lightweight
 const img = new Image();
 img.onload = () => {
 const c = document.createElement("canvas");
@@ -646,19 +667,27 @@ document.getElementById("roomInput").focus();
 }
 };
 document.getElementById("bigCreateBtn").onclick = async () => {
+try {
 await startLocalMedia();
 isHost = true;
 switchView("gameView");
-document.getElementById("resetRoundBtn").style.display = "inline-block";
+document.getElementById("resetRoundBtn").style.display = "inline-flex";
 setupPeer();
+} catch (err) {
+alert("Camera & microphone permissions are required to play.");
+}
 };
 document.getElementById("confirmJoinBtn").onclick = async () => {
 const targetRoom = document.getElementById("roomInput").value.trim();
 if (!targetRoom) return alert("Please paste a Room ID first!");
+try {
 await startLocalMedia();
 isHost = false;
 switchView("gameView");
 setupPeer(targetRoom);
+} catch (err) {
+alert("Camera & microphone permissions are required to play.");
+}
 };
 document.getElementById("copyBtn").onclick = () => {
 const idText = document.getElementById("myRoomId").textContent;
@@ -948,7 +977,7 @@ const pct = Math.min(100, Math.round((smileScore / 0.55) * 100));
 fill.style.width = pct + "%";
 fill.style.background = pct > 75 ? "#ef4444" : pct > 45 ? "#f59e0b" : "#10b981";
 }
- if (smileScore > 0.55) {
+if (smileScore > 0.55) {
 eliminateSelf("Caught smiling / laughing!");
 }
 }
@@ -959,4 +988,4 @@ requestAnimationFrame(detectLoop);
 requestAnimationFrame(detectLoop);
 }
 
- 
+
