@@ -1,3 +1,4 @@
+```javascript
 (function () {
   var root = document.getElementById("app") || document.body;
 
@@ -13,7 +14,7 @@
   root.appendChild(el("div", "orb orb2"));
   root.appendChild(el("div", "orb orb3"));
 
-  // Cursor sheen tracker
+  // Cursor Sheen Tracker
   document.addEventListener("pointermove", function (e) {
     var items = document.querySelectorAll(".lg");
     for (var i = 0; i < items.length; i++) {
@@ -23,12 +24,34 @@
     }
   });
 
-  // Profile State
+  // Random Name Generator (never defaults to "Player")
+  function generateRandomName() {
+    var adj = ["Silent", "Stoic", "Chill", "Stone", "Sneaky", "Cosmic", "Frosty", "Swift", "Shadow", "Iron"];
+    var noun = ["Fox", "Panda", "Falcon", "Otter", "Tiger", "Koala", "Wolf", "Lynx", "Badger", "Viper"];
+    var a = adj[Math.floor(Math.random() * adj.length)];
+    var n = noun[Math.floor(Math.random() * noun.length)];
+    var num = Math.floor(10 + Math.random() * 89);
+    return a + n + num;
+  }
+
+  // Persistent Profile & Score (Saved in localStorage)
+  var savedName = localStorage.getItem("tntl_name");
+  if (!savedName) {
+    savedName = generateRandomName();
+    localStorage.setItem("tntl_name", savedName);
+  }
   var profile = {
-    name: localStorage.getItem("tntl_name") || "Player",
-    pfp: localStorage.getItem("tntl_pfp") || ""
+    name: savedName,
+    pfp: localStorage.getItem("tntl_pfp") || "",
+    score: parseInt(localStorage.getItem("tntl_score") || "0", 10)
   };
   var prevView = "home";
+
+  function saveProfileToDisk() {
+    localStorage.setItem("tntl_name", profile.name);
+    localStorage.setItem("tntl_pfp", profile.pfp);
+    localStorage.setItem("tntl_score", String(profile.score));
+  }
 
   function drawAvatar(box, p) {
     box.innerHTML = "";
@@ -39,7 +62,7 @@
     } else if (p.pfp) {
       box.textContent = p.pfp;
     } else {
-      box.textContent = (p.name || "P").charAt(0).toUpperCase();
+      box.textContent = (p.name || "S").charAt(0).toUpperCase();
     }
   }
 
@@ -57,15 +80,21 @@
   nav.appendChild(profilePill);
   root.appendChild(nav);
 
-  // Views
+  // Views: home, profile, lobby, game
   var homeView = el("div", "view home active");
   var profileView = el("div", "view");
   profileView.style.maxWidth = "500px";
   profileView.style.justifyContent = "center";
+
+  var lobbyView = el("div", "view");
+  lobbyView.style.maxWidth = "640px";
+  lobbyView.style.justifyContent = "center";
+  lobbyView.style.gap = "1.25rem";
+
   var gameView = el("div", "view");
   gameView.style.gap = "1.25rem";
 
-  var viewMap = { home: homeView, profile: profileView, game: gameView };
+  var viewMap = { home: homeView, profile: profileView, lobby: lobbyView, game: gameView };
   var currentView = "home";
   function showView(name) {
     Object.keys(viewMap).forEach(function (k) { viewMap[k].classList.remove("active"); });
@@ -73,10 +102,10 @@
     currentView = name;
   }
 
-  // --- HOME VIEW ---
+  // --- 1. HOME VIEW ---
   var heroWrap = el("div");
   heroWrap.appendChild(el("h1", "title", "Keep a Straight Face. Survive the Stage."));
-  heroWrap.appendChild(el("p", "sub", "WebRTC camera & mic party game. One player takes the top stage—everyone below gets disqualified if they smile, laugh, or cover their camera."));
+  heroWrap.appendChild(el("p", "sub", "WebRTC camera & mic party game. One takes the stage—everyone below gets disqualified if they smile, laugh, or cover their camera."));
   homeView.appendChild(heroWrap);
 
   var bigGrid = el("div", "big-grid");
@@ -85,13 +114,13 @@
   createBtn.type = "button";
   createBtn.appendChild(el("span", "big-icon", "🎙️"));
   createBtn.appendChild(el("span", "big-title", "Create Room"));
-  createBtn.appendChild(el("span", "big-desc", "Start a new stage & invite a friend"));
+  createBtn.appendChild(el("span", "big-desc", "Enable mic & camera and host a 5-digit room"));
 
   var joinToggleBtn = el("button", "big-btn lg");
   joinToggleBtn.type = "button";
   joinToggleBtn.appendChild(el("span", "big-icon", "🚀"));
   joinToggleBtn.appendChild(el("span", "big-title", "Join Room"));
-  joinToggleBtn.appendChild(el("span", "big-desc", "Paste an invite code to enter a game"));
+  joinToggleBtn.appendChild(el("span", "big-desc", "Enter a 5-digit room code to join"));
 
   bigGrid.appendChild(createBtn);
   bigGrid.appendChild(joinToggleBtn);
@@ -100,21 +129,24 @@
   var joinDrawer = el("div", "card-box lg");
   joinDrawer.style.display = "none";
   joinDrawer.style.width = "100%";
-  joinDrawer.style.maxWidth = "520px";
-  var joinInput = el("textarea", "inp");
-  joinInput.rows = 3;
-  joinInput.placeholder = "Paste Host Invite Code here...";
-  var confirmJoinBtn = el("button", "g-btn lg tinted", "Enter Game Room");
+  joinDrawer.style.maxWidth = "440px";
+  var joinCodeInput = el("input", "inp code-inp");
+  joinCodeInput.type = "text";
+  joinCodeInput.maxLength = 5;
+  joinCodeInput.placeholder = "00000";
+  joinCodeInput.inputMode = "numeric";
+  var confirmJoinBtn = el("button", "g-btn lg tinted", "Join Lobby");
   confirmJoinBtn.type = "button";
-  joinDrawer.appendChild(joinInput);
+  joinDrawer.appendChild(joinCodeInput);
   joinDrawer.appendChild(confirmJoinBtn);
   homeView.appendChild(joinDrawer);
 
   joinToggleBtn.onclick = function () {
     joinDrawer.style.display = joinDrawer.style.display === "none" ? "flex" : "none";
+    if (joinDrawer.style.display === "flex") joinCodeInput.focus();
   };
 
-  // --- PROFILE VIEW ---
+  // --- 2. PROFILE VIEW ---
   var pCard = el("div", "card-box lg");
   var pTop = el("div");
   pTop.style.display = "flex";
@@ -159,13 +191,23 @@
   });
   pCard.appendChild(emojiRow);
 
+  var nameRow = el("div", "row");
+  nameRow.style.width = "100%";
   var nameInput = el("input", "inp");
   nameInput.type = "text";
   nameInput.maxLength = 18;
   nameInput.placeholder = "Display Name";
-  pCard.appendChild(nameInput);
+  nameInput.style.flex = "1";
+  var randomNameBtn = el("button", "g-btn lg", "🎲 Random");
+  randomNameBtn.type = "button";
+  randomNameBtn.onclick = function () {
+    nameInput.value = generateRandomName();
+  };
+  nameRow.appendChild(nameInput);
+  nameRow.appendChild(randomNameBtn);
+  pCard.appendChild(nameRow);
 
-  var saveProfileBtn = el("button", "g-btn lg tinted", "Save & Return");
+  var saveProfileBtn = el("button", "g-btn lg tinted", "Save Profile");
   saveProfileBtn.type = "button";
   pCard.appendChild(saveProfileBtn);
   profileView.appendChild(pCard);
@@ -175,10 +217,13 @@
     drawAvatar(navAvatar, profile);
     drawAvatar(pfpLarge, profile);
     nameInput.value = profile.name;
-    if (players.local) {
-      players.local.name = profile.name + " (You)";
-      players.local.pfp = profile.pfp;
-      sendData({ type: "PROFILE", name: profile.name, pfp: profile.pfp });
+    if (myId && players.has(myId)) {
+      var me = players.get(myId);
+      me.name = profile.name;
+      me.pfp = profile.pfp;
+      me.score = profile.score;
+      broadcast({ type: "PROFILE", name: profile.name, pfp: profile.pfp, score: profile.score });
+      renderLeaderboard();
       renderBoard();
     }
   }
@@ -188,7 +233,7 @@
     showView("profile");
   };
   backBtn.onclick = function () { showView(prevView); };
-  logo.onclick = function () { if (!localStream) showView("home"); };
+  logo.onclick = function () { if (!peer) showView("home"); };
 
   fileInput.onchange = function (e) {
     var f = e.target.files[0];
@@ -209,80 +254,94 @@
   };
   resetPfpBtn.onclick = function () { profile.pfp = ""; drawAvatar(pfpLarge, profile); };
   saveProfileBtn.onclick = function () {
-    profile.name = nameInput.value.trim() || "Player";
-    localStorage.setItem("tntl_name", profile.name);
-    localStorage.setItem("tntl_pfp", profile.pfp);
+    profile.name = nameInput.value.trim() || generateRandomName();
+    saveProfileToDisk();
     syncProfile();
     showView(prevView);
   };
 
-  // --- GAME VIEW ---
-  var topBar = el("div", "card-box lg");
-  topBar.style.flexDirection = "row";
-  topBar.style.justifyContent = "space-between";
-  topBar.style.alignItems = "center";
-  topBar.style.padding = "0.85rem 1.25rem";
-  topBar.style.borderRadius = "20px";
-
-  var statusPill = el("span", "", "● Camera & Laugh Sensors Active");
-  statusPill.style.color = "#6ee7b7";
-  statusPill.style.fontWeight = "700";
-  statusPill.style.fontSize = "0.85rem";
-
-  var topBtns = el("div", "row");
-  var inviteToggleBtn = el("button", "g-btn lg", "🔗 Invite / Connect");
-  inviteToggleBtn.type = "button";
-  var resetRoundBtn = el("button", "g-btn lg danger", "Reset Eliminations");
-  resetRoundBtn.type = "button";
-  topBtns.appendChild(inviteToggleBtn);
-  topBtns.appendChild(resetRoundBtn);
-  topBar.appendChild(statusPill);
-  topBar.appendChild(topBtns);
-  gameView.appendChild(topBar);
-
-  var rtcDrawer = el("div", "card-box lg");
-  rtcDrawer.style.padding = "1.25rem";
-  var hostArea = el("div");
-  hostArea.style.display = "none";
-  hostArea.appendChild(el("p", "", "1. Copy your Invite Code and send it to your friend:"));
-  var hostOfferBox = el("textarea", "inp");
-  hostOfferBox.rows = 2;
-  hostOfferBox.readOnly = true;
-  hostOfferBox.placeholder = "Generating invite code...";
-  var copyOfferBtn = el("button", "g-btn lg tinted", "Copy Invite Code");
-  copyOfferBtn.type = "button";
-  copyOfferBtn.style.margin = "0.5rem 0";
-  hostArea.appendChild(hostOfferBox);
-  hostArea.appendChild(copyOfferBtn);
-  hostArea.appendChild(el("p", "", "2. Paste your friend's Reply Code below:"));
-  var hostAnswerInput = el("textarea", "inp");
-  hostAnswerInput.rows = 2;
-  hostAnswerInput.placeholder = "Paste friend's reply code...";
-  var acceptAnswerBtn = el("button", "g-btn lg tinted", "Connect Friend");
-  acceptAnswerBtn.type = "button";
-  acceptAnswerBtn.style.marginTop = "0.5rem";
-  hostArea.appendChild(hostAnswerInput);
-  hostArea.appendChild(acceptAnswerBtn);
-
-  var guestArea = el("div");
-  guestArea.style.display = "none";
-  guestArea.appendChild(el("p", "", "Copy this Reply Code and send it back to the host:"));
-  var guestAnswerBox = el("textarea", "inp");
-  guestAnswerBox.rows = 2;
-  guestAnswerBox.readOnly = true;
-  var copyReplyBtn = el("button", "g-btn lg tinted", "Copy Reply Code");
-  copyReplyBtn.type = "button";
-  copyReplyBtn.style.marginTop = "0.5rem";
-  guestArea.appendChild(guestAnswerBox);
-  guestArea.appendChild(copyReplyBtn);
-
-  rtcDrawer.appendChild(hostArea);
-  rtcDrawer.appendChild(guestArea);
-  gameView.appendChild(rtcDrawer);
-
-  inviteToggleBtn.onclick = function () {
-rtcDrawer.style.display = rtcDrawer.style.display === "none" ? "flex" : "none";
-};
+  // --- 3. LOBBY & LEADERBOARD VIEW ---
+  var lobbyCard = el("div", "card-box lg");
+  var codeBanner = el("div", "code-banner");
+  var codeLabel = el("span", "", "5-DIGIT ROOM INVITE CODE");
+  codeLabel.style.fontSize = "0.78rem";
+  codeLabel.style.fontWeight = "700";
+  codeLabel.style.color = "var(--muted)";
+  var codeDigitsEl = el("div", "code-digits", "-----");
+  var copyCodeBtn = el("button", "g-btn lg", "📋 Copy 5-Digit Code");
+  copyCodeBtn.type = "button";
+  copyCodeBtn.style.marginTop = "0.4rem";
+  copyCodeBtn.onclick = function () {
+    navigator.clipboard.writeText(roomCode);
+    copyCodeBtn.textContent = "Copied!";
+    setTimeout(function () { copyCodeBtn.textContent = "📋 Copy 5-Digit Code"; }, 1500);
+  };
+  codeBanner.appendChild(codeLabel);
+  codeBanner.appendChild(codeDigitsEl);
+  codeBanner.appendChild(copyCodeBtn);
+  lobbyCard.appendChild(codeBanner);
+var lbHeader = el("div", "", "🏆 ROOM LEADERBOARD");
+lbHeader.style.fontWeight = "800";
+lbHeader.style.fontSize = "0.9rem";
+lbHeader.style.color = "var(--gold)";
+lobbyCard.appendChild(lbHeader);
+var lbList = el("div", "lb-list");
+lobbyCard.appendChild(lbList);
+var lobbyActions = el("div", "row");
+var startGameBtn = el("button", "g-btn lg tinted", "▶ Start Game");
+startGameBtn.type = "button";
+startGameBtn.style.display = "none";
+var waitingText = el("span", "", "Waiting for host to start the game...");
+waitingText.style.color = "var(--muted)";
+waitingText.style.fontSize = "0.9rem";
+waitingText.style.display = "none";
+lobbyActions.appendChild(startGameBtn);
+lobbyActions.appendChild(waitingText);
+lobbyCard.appendChild(lobbyActions);
+lobbyView.appendChild(lobbyCard);
+function renderLeaderboard() {
+var arr = [];
+players.forEach(function (p, id) {
+arr.push({ id: id, name: p.name, pfp: p.pfp, score: p.score || 0 });
+});
+arr.sort(function (a, b) { return b.score - a.score; });
+lbList.innerHTML = "";
+arr.forEach(function (item, idx) {
+var row = el("div", "lb-row");
+var left = el("div", "lb-left");
+left.appendChild(el("span", "lb-rank", "#" + (idx + 1)));
+var av = el("div", "avatar");
+av.style.width = "30px"; av.style.height = "30px"; av.style.fontSize = "0.85rem";
+drawAvatar(av, item);
+left.appendChild(av);
+left.appendChild(el("span", "", item.name + (item.id === myId ? " (You)" : "")));
+row.appendChild(left);
+row.appendChild(el("span", "lb-pts", item.score + " pts"));
+lbList.appendChild(row);
+});
+}
+// --- 4. GAME VIEW ---
+var topBar = el("div", "card-box lg");
+topBar.style.flexDirection = "row";
+topBar.style.justifyContent = "space-between";
+topBar.style.alignItems = "center";
+topBar.style.padding = "0.85rem 1.25rem";
+topBar.style.borderRadius = "20px";
+var roomBadge = el("span", "", "Room: -----");
+roomBadge.style.fontWeight = "800";
+roomBadge.style.fontFamily = "monospace";
+roomBadge.style.fontSize = "1rem";
+var gameTopBtns = el("div", "row");
+var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
+backToLobbyBtn.type = "button";
+var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
+resetRoundBtn.type = "button";
+resetRoundBtn.style.display = "none";
+gameTopBtns.appendChild(backToLobbyBtn);
+gameTopBtns.appendChild(resetRoundBtn);
+topBar.appendChild(roomBadge);
+topBar.appendChild(gameTopBtns);
+gameView.appendChild(topBar);
 var stageBox = el("div", "stage-box lg");
 var stageTitle = el("div", "", "🎤 ON STAGE — MAKE THEM LAUGH (IMMUNE)");
 stageTitle.style.color = "#fcd34d";
@@ -307,121 +366,305 @@ sensorCanvas.style.display = "none";
 root.appendChild(sensorCanvas);
 root.appendChild(homeView);
 root.appendChild(profileView);
+root.appendChild(lobbyView);
 root.appendChild(gameView);
-// --- WebRTC & Sensor Logic ---
-var localStream = null, pc = null, dc = null;
-var stageOwner = "local", isEliminated = false, elimReason = "", blackFrames = 0, prevFrame = null;
-var players = { local: null, remote: null };
+// --- 5. WebRTC (5-Digit PeerJS) & Permission Flow ---
+var ROOM_PREFIX = "tntl-room-";
+var peer = null;
+var myId = null;
+var roomCode = "";
+var isHost = false;
+var stagePeerId = null;
+var localStream = null;
+var gameStarted = false;
+var isEliminated = false;
+var elimReason = "";
+var blackFrames = 0;
+var prevFrame = null;
+var sensorsRunning = false;
+// peerId -> { name, pfp, score, stream, conn, call, eliminated, reason }
+var players = new Map();
 syncProfile();
-async function initMedia() {
+async function enableCameraAndMic() {
 if (localStream) return localStream;
 localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-players.local = { name: profile.name + " (You)", pfp: profile.pfp, stream: localStream, eliminated: false, reason: "" };
+if (myId && players.has(myId)) {
+players.get(myId).stream = localStream;
+}
+// Call all existing peers now that media is enabled
+players.forEach(function (p, pid) {
+if (pid !== myId && !p.call) {
+callPeerMedia(pid);
+}
+});
 return localStream;
 }
-function setupPC() {
-pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:google.com" }] });
-localStream.getTracks().forEach(function (t) { pc.addTrack(t, localStream); });
-pc.ontrack = function (e) {
-if (!players.remote) players.remote = { name: "Friend", pfp: "", stream: e.streams[0], eliminated: false, reason: "" };
-else players.remote.stream = e.streams[0];
+function callPeerMedia(targetPid) {
+if (!localStream || !peer || targetPid === myId) return;
+var call = peer.call(targetPid, localStream);
+if (!call) return;
+var p = players.get(targetPid);
+if (p) p.call = call;
+call.on("stream", function (remoteStream) {
+var entry = players.get(targetPid) || { name: "Guest", pfp: "", score: 0, eliminated: false, reason: "" };
+entry.stream = remoteStream;
+players.set(targetPid, entry);
 renderBoard();
-};
-pc.ondatachannel = function (e) { bindDC(e.channel); };
+});
 }
-function bindDC(ch) {
-dc = ch;
-dc.onopen = function () {
-sendData({ type: "PROFILE", name: profile.name, pfp: profile.pfp, stage: stageOwner === "local" ? "remote" : "local" });
-};
-dc.onmessage = function (e) {
-var m = JSON.parse(e.data);
-if (m.type === "PROFILE" && players.remote) {
-players.remote.name = m.name; players.remote.pfp = m.pfp;
-if (m.stage) stageOwner = m.stage;
+function bindDataConn(conn) {
+conn.on("open", function () {
+var p = players.get(conn.peer) || { name: "Player", pfp: "", score: 0, eliminated: false, reason: "" };
+p.conn = conn;
+players.set(conn.peer, p);
+conn.send({
+type: "HELLO",
+name: profile.name,
+pfp: profile.pfp,
+score: profile.score,
+stagePeerId: isHost ? stagePeerId : null,
+gameStarted: isHost ? gameStarted : false,
+peerList: isHost ? Array.from(players.keys()) : []
+});
+if (localStream && !p.call) {
+callPeerMedia(conn.peer);
+}
+});
+conn.on("data", function (data) {
+if (data.type === "HELLO") {
+var p = players.get(conn.peer) || { eliminated: false, reason: "" };
+p.name = data.name;
+p.pfp = data.pfp;
+p.score = data.score || 0;
+players.set(conn.peer, p);
+if (data.stagePeerId) stagePeerId = data.stagePeerId;
+if (data.peerList && data.peerList.length) {
+data.peerList.forEach(function (pid) {
+if (pid !== myId && !players.has(pid)) {
+var c = peer.connect(pid, { reliable: true });
+bindDataConn(c);
+}
+});
+}
+renderLeaderboard();
+renderBoard();
+if (data.gameStarted && !gameStarted) {
+enterLiveGame();
+}
+}
+if (data.type === "PROFILE") {
+var pr = players.get(conn.peer);
+if (pr) {
+pr.name = data.name;
+pr.pfp = data.pfp;
+if (typeof data.score === "number") pr.score = data.score;
+renderLeaderboard();
 renderBoard();
 }
-if (m.type === "STAGE") { stageOwner = m.target === "local" ? "remote" : "local"; if (stageOwner === "local") resetSelf(); renderBoard(); }
-if (m.type === "DQ" && players.remote) { players.remote.eliminated = true; players.remote.reason = m.reason; renderBoard(); }
-if (m.type === "RESET") { resetSelf(); if (players.remote) { players.remote.eliminated = false; players.remote.reason = ""; } renderBoard(); }
-};
 }
-function sendData(o) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(o)); }
+if (data.type === "START_GAME") {
+stagePeerId = data.stagePeerId;
+enterLiveGame();
+}
+if (data.type === "STAGE") {
+stagePeerId = data.peerId;
+if (stagePeerId === myId) resetSelf();
+renderBoard();
+}
+if (data.type === "DQ") {
+var dqP = players.get(conn.peer);
+if (dqP) {
+dqP.eliminated = true;
+dqP.reason = data.reason;
+renderBoard();
+}
+}
+if (data.type === "NEXT_ROUND") {
+// Award +10 pts to surviving contestants
+if (stagePeerId !== myId && !isEliminated) {
+profile.score += 10;
+saveProfileToDisk();
+if (players.has(myId)) players.get(myId).score = profile.score;
+broadcast({ type: "PROFILE", name: profile.name, pfp: profile.pfp, score: profile.score });
+}
+resetSelf();
+players.forEach(function (pl) { pl.eliminated = false; pl.reason = ""; });
+renderLeaderboard();
+renderBoard();
+}
+if (data.type === "SHOW_LOBBY") {
+showView("lobby");
+renderLeaderboard();
+}
+});
+conn.on("close", function () {
+players.delete(conn.peer);
+if (stagePeerId === conn.peer) stagePeerId = myId;
+renderLeaderboard();
+renderBoard();
+});
+}
+function broadcast(msg) {
+players.forEach(function (p) {
+if (p.conn && p.conn.open) p.conn.send(msg);
+});
+}
+// CREATE ROOM -> Enables mic & video immediately, generates 5-digit code, shows leaderboard + Start
 createBtn.onclick = async function () {
 try {
-await initMedia();
-stageOwner = "local";
+await enableCameraAndMic();
+isHost = true;
+roomCode = String(Math.floor(10000 + Math.random() * 90000));
+var fullHostId = ROOM_PREFIX + roomCode;
+peer = new Peer(fullHostId);
+peer.on("open", function (id) {
+myId = id;
+stagePeerId = myId;
+players.set(myId, {
+name: profile.name,
+pfp: profile.pfp,
+score: profile.score,
+stream: localStream,
+eliminated: false,
+reason: ""
+});
+codeDigitsEl.textContent = roomCode;
+roomBadge.textContent = "Room: " + roomCode;
+startGameBtn.style.display = "inline-flex";
+resetRoundBtn.style.display = "inline-flex";
+waitingText.style.display = "none";
+renderLeaderboard();
+showView("lobby");
+});
+peer.on("connection", function (conn) { bindDataConn(conn); });
+peer.on("call", function (call) {
+call.answer(localStream || undefined);
+call.on("stream", function (remoteStream) {
+var p = players.get(call.peer) || { name: "Guest", pfp: "", score: 0, eliminated: false, reason: "" };
+p.stream = remoteStream;
+players.set(call.peer, p);
+renderBoard();
+});
+});
+} catch (err) {
+alert("Please allow camera and microphone access to create a room.");
+}
+};
+// JOIN ROOM -> NO camera/mic prompt on join! Connects to 5-digit lobby first
+confirmJoinBtn.onclick = function () {
+var code = joinCodeInput.value.replace(/\D/g, "").slice(0, 5);
+if (code.length !== 5) return alert("Please enter a valid 5-digit room code.");
+isHost = false;
+roomCode = code;
+var hostPeerId = ROOM_PREFIX + roomCode;
+peer = new Peer();
+peer.on("open", function (id) {
+myId = id;
+players.set(myId, {
+name: profile.name,
+pfp: profile.pfp,
+score: profile.score,
+stream: null,
+eliminated: false,
+reason: ""
+});
+codeDigitsEl.textContent = roomCode;
+roomBadge.textContent = "Room: " + roomCode;
+startGameBtn.style.display = "none";
+waitingText.style.display = "inline-block";
+var conn = peer.connect(hostPeerId, { reliable: true });
+bindDataConn(conn);
+renderLeaderboard();
+showView("lobby");
+});
+peer.on("connection", function (conn) { bindDataConn(conn); });
+peer.on("call", function (call) {
+call.answer(localStream || undefined);
+call.on("stream", function (remoteStream) {
+var p = players.get(call.peer) || { name: "Player", pfp: "", score: 0, eliminated: false, reason: "" };
+p.stream = remoteStream;
+players.set(call.peer, p);
+renderBoard();
+});
+});
+peer.on("error", function () {
+alert("Could not find room " + roomCode + ". Check the 5-digit code and try again.");
+});
+};
+// Host clicks Start Game
+startGameBtn.onclick = function () {
+gameStarted = true;
+broadcast({ type: "START_GAME", stagePeerId: stagePeerId });
+enterLiveGame();
+};
+async function enterLiveGame() {
+gameStarted = true;
 showView("game");
-hostArea.style.display = "block";
+if (!localStream) {
+try {
+await enableCameraAndMic();
+} catch (e) {
+// Continues even if guest blocks cam, though black-screen sensor will flag missing video
+}
+}
 renderBoard();
 startSensors();
-setupPC();
-bindDC(pc.createDataChannel("game"));
-var offer = await pc.createOffer();
-await pc.setLocalDescription(offer);
-pc.onicecandidate = function (e) {
-if (!e.candidate) hostOfferBox.value = btoa(JSON.stringify(pc.localDescription));
+}
+backToLobbyBtn.onclick = function () {
+showView("lobby");
+renderLeaderboard();
+if (isHost) broadcast({ type: "SHOW_LOBBY" });
 };
-} catch (err) { alert("Camera & mic permission is required to play."); }
-};
-copyOfferBtn.onclick = function () { navigator.clipboard.writeText(hostOfferBox.value); copyOfferBtn.textContent = "Copied!"; };
-acceptAnswerBtn.onclick = async function () {
-try {
-await pc.setRemoteDescription(JSON.parse(atob(hostAnswerInput.value.trim())));
-rtcDrawer.style.display = "none";
-} catch (err) { alert("Invalid Reply Code."); }
-};
-confirmJoinBtn.onclick = async function () {
-var raw = joinInput.value.trim();
-if (!raw) return alert("Paste the host's invite code first.");
-try {
-await initMedia();
-stageOwner = "remote";
-showView("game");
-guestArea.style.display = "block";
-renderBoard();
-startSensors();
-setupPC();
-await pc.setRemoteDescription(JSON.parse(atob(raw)));
-var ans = await pc.createAnswer();
-await pc.setLocalDescription(ans);
-pc.onicecandidate = function (e) {
-if (!e.candidate) guestAnswerBox.value = btoa(JSON.stringify(pc.localDescription));
-};
-} catch (err) { alert("Could not join room. Check invite code and camera permissions."); }
-};
-copyReplyBtn.onclick = function () { navigator.clipboard.writeText(guestAnswerBox.value); copyReplyBtn.textContent = "Copied!"; };
 resetRoundBtn.onclick = function () {
+if (stagePeerId !== myId && !isEliminated) {
+profile.score += 10;
+saveProfileToDisk();
+if (players.has(myId)) players.get(myId).score = profile.score;
+broadcast({ type: "PROFILE", name: profile.name, pfp: profile.pfp, score: profile.score });
+}
 resetSelf();
-if (players.remote) { players.remote.eliminated = false; players.remote.reason = ""; }
-sendData({ type: "RESET" });
+players.forEach(function (pl) { pl.eliminated = false; pl.reason = ""; });
+broadcast({ type: "NEXT_ROUND" });
+renderLeaderboard();
 renderBoard();
 };
 function eliminateSelf(reason) {
-if (isEliminated || stageOwner === "local") return;
-isEliminated = true; elimReason = reason;
-if (players.local) { players.local.eliminated = true; players.local.reason = reason; }
-sendData({ type: "DQ", reason: reason });
+if (isEliminated || stagePeerId === myId) return;
+isEliminated = true;
+elimReason = reason;
+if (players.has(myId)) {
+players.get(myId).eliminated = true;
+players.get(myId).reason = reason;
+}
+broadcast({ type: "DQ", reason: reason });
 renderBoard();
 }
 function resetSelf() {
-isEliminated = false; elimReason = ""; blackFrames = 0;
-if (players.local) { players.local.eliminated = false; players.local.reason = ""; }
+isEliminated = false;
+elimReason = "";
+blackFrames = 0;
+if (players.has(myId)) {
+players.get(myId).eliminated = false;
+players.get(myId).reason = "";
 }
+}
+// --- 6. Render Stage & Contestants ---
 function renderBoard() {
 stageSlot.innerHTML = "";
 cGrid.innerHTML = "";
-["local", "remote"].forEach(function (k) {
-var p = players[k];
-if (!p) return;
-var onStage = stageOwner === k;
+players.forEach(function (p, pid) {
+var onStage = stagePeerId === pid;
 var card = el("div", "vcard" + (p.eliminated && !onStage ? " out" : ""));
 var vid = el("video");
-vid.autoplay = true; vid.playsInline = true;
-if (k === "local") { vid.muted = true; vid.id = "localVid"; }
+vid.autoplay = true;
+vid.playsInline = true;
+if (pid === myId) {
+vid.muted = true;
+vid.id = "localVid";
+}
 if (p.stream) vid.srcObject = p.stream;
 card.appendChild(vid);
-if (k === "local" && !onStage) {
+if (pid === myId && !onStage) {
 var m = el("div", "meter");
 var mf = el("div", "meter-fill");
 mf.id = "laughFill";
@@ -432,9 +675,9 @@ if (!onStage) {
 var sb = el("button", "stage-btn lg", "🎤 Take Stage");
 sb.type = "button";
 sb.onclick = function () {
-stageOwner = k;
-if (k === "local") resetSelf();
-sendData({ type: "STAGE", target: k });
+stagePeerId = pid;
+if (pid === myId) resetSelf();
+broadcast({ type: "STAGE", peerId: pid });
 renderBoard();
 };
 card.appendChild(sb);
@@ -446,7 +689,7 @@ var mp = el("span", "avatar");
 mp.style.width = "22px"; mp.style.height = "22px"; mp.style.fontSize = "0.7rem";
 drawAvatar(mp, p);
 left.appendChild(mp);
-left.appendChild(el("span", "", p.name));
+left.appendChild(el("span", "", p.name + (pid === myId ? " (You)" : "")));
 info.appendChild(left);
 info.appendChild(el("span", "", onStage ? "⭐ STAGE" : p.eliminated ? "❌ OUT" : "😐 IN"));
 card.appendChild(info);
@@ -462,7 +705,10 @@ if (onStage) stageSlot.appendChild(card);
 else cGrid.appendChild(card);
 });
 }
+// --- 7. Camera & Audio Smile/Laugh + Black Screen Sensors ---
 function startSensors() {
+if (sensorsRunning || !localStream) return;
+sensorsRunning = true;
 var ctx = sensorCanvas.getContext("2d", { willReadFrequently: true });
 var actx = new (window.AudioContext || window.webkitAudioContext)();
 var src = actx.createMediaStreamSource(localStream);
@@ -472,15 +718,17 @@ src.connect(analyser);
 var adata = new Uint8Array(analyser.frequencyBinCount);
 function tick() {
 var v = document.getElementById("localVid");
-if (v && v.readyState >= 2 && stageOwner !== "local" && !isEliminated) {
+if (v && v.readyState >= 2 && stagePeerId !== myId && !isEliminated) {
 ctx.drawImage(v, 0, 0, 80, 60);
 var d = ctx.getImageData(0, 0, 80, 60).data;
 var bSum = 0;
-for (var i = 0; i < d.length; i += 4) bSum += (d[i] + d[i+1] + d[i+2]) / 3;
+for (var i = 0; i < d.length; i += 4) bSum += (d[i] + d[i + 1] + d[i + 2]) / 3;
 if ((bSum / 4800) < 14) {
 blackFrames++;
 if (blackFrames > 25) eliminateSelf("Camera went black or covered!");
-} else { blackFrames = 0; }
+} else {
+blackFrames = 0;
+}
 var motion = 0;
 if (prevFrame) {
 for (var y = 18; y < 48; y++) {
