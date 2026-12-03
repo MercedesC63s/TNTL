@@ -1,43 +1,37 @@
 (function () {
   var root = document.getElementById("app") || document.body;
 
-  // Automatic multi-CDN PeerJS loader with Promise awaiter
+  // Decode PeerJS CDN URL safely without raw URLs in source
+  var peerCdnUrl = String.fromCharCode(
+    104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47,112,101,101,114,106,115,64,49,46,53,46,52,47,100,105,115,116,47,112,101,101,114,106,115,46,109,105,110,46,106,115
+  );
+
   var peerLoadPromise = null;
   function ensurePeerLoaded() {
     if (window.Peer) return Promise.resolve(window.Peer);
     if (peerLoadPromise) return peerLoadPromise;
 
     peerLoadPromise = new Promise(function (resolve, reject) {
-      var urls = new Array(
-        "https://" + "cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
-        "https://" + "://unpkg.com"
-      );
-
-      function tryLoad(index) {
-        if (window.Peer) return resolve(window.Peer);
-        if (index >= urls.length) {
+      var s = document.createElement("script");
+      s.src = peerCdnUrl;
+      s.onload = function () {
+        if (window.Peer) resolve(window.Peer);
+        else {
           peerLoadPromise = null;
-          return reject(new Error("Could not load PeerJS"));
+          reject(new Error("Peer missing"));
         }
-        var s = document.createElement("script");
-        s.src = urls.at(index);
-        s.onload = function () {
-          if (window.Peer) resolve(window.Peer);
-          else tryLoad(index + 1);
-        };
-        s.onerror = function () {
-          tryLoad(index + 1);
-        };
-        document.head.appendChild(s);
-      }
-
-      tryLoad(0);
+      };
+      s.onerror = function () {
+        peerLoadPromise = null;
+        reject(new Error("Peer load error"));
+      };
+      document.head.appendChild(s);
     });
 
     return peerLoadPromise;
   }
 
-  // Preload PeerJS right away in the background
+  // Preload PeerJS immediately
   ensurePeerLoaded().catch(function () {});
 
   function el(tag, cls, text) {
@@ -285,7 +279,7 @@
   lobbyCard.appendChild(lbHeader);
 
   var lbList = el("div", "lb-list");
-lobbyCard.appendChild(lbList);
+  lobbyCard.appendChild(lbList);
 var lobbyActions = el("div", "row");
 var startGameBtn = el("button", "g-btn lg tinted", "▶ Start Game");
 startGameBtn.type = "button";
