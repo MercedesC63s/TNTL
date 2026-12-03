@@ -14,7 +14,7 @@
   root.appendChild(el("div", "orb orb2"));
   root.appendChild(el("div", "orb orb3"));
 
-  // Cursor Sheen Tracker
+  // Cursor sheen tracker
   document.addEventListener("pointermove", function (e) {
     var items = document.querySelectorAll(".lg");
     for (var i = 0; i < items.length; i++) {
@@ -24,7 +24,7 @@
     }
   });
 
-  // Random Name Generator (never defaults to "Player")
+  // Random Name Generator
   function generateRandomName() {
     var adj = ["Silent", "Stoic", "Chill", "Stone", "Sneaky", "Cosmic", "Frosty", "Swift", "Shadow", "Iron"];
     var noun = ["Fox", "Panda", "Falcon", "Otter", "Tiger", "Koala", "Wolf", "Lynx", "Badger", "Viper"];
@@ -34,7 +34,7 @@
     return a + n + num;
   }
 
-  // Persistent Profile & Score (Saved in localStorage)
+  // Persistent Profile & Score
   var savedName = localStorage.getItem("tntl_name");
   if (!savedName) {
     savedName = generateRandomName();
@@ -80,7 +80,7 @@
   nav.appendChild(profilePill);
   root.appendChild(nav);
 
-  // Views: home, profile, lobby, game
+  // Views
   var homeView = el("div", "view home active");
   var profileView = el("div", "view");
   profileView.style.maxWidth = "500px";
@@ -212,54 +212,6 @@
   pCard.appendChild(saveProfileBtn);
   profileView.appendChild(pCard);
 
-  function syncProfile() {
-    navName.textContent = profile.name;
-    drawAvatar(navAvatar, profile);
-    drawAvatar(pfpLarge, profile);
-    nameInput.value = profile.name;
-    if (myId && players.has(myId)) {
-      var me = players.get(myId);
-      me.name = profile.name;
-      me.pfp = profile.pfp;
-      me.score = profile.score;
-      broadcast({ type: "PROFILE", name: profile.name, pfp: profile.pfp, score: profile.score });
-      renderLeaderboard();
-      renderBoard();
-    }
-  }
-
-  profilePill.onclick = function () {
-    if (currentView !== "profile") prevView = currentView;
-    showView("profile");
-  };
-  backBtn.onclick = function () { showView(prevView); };
-  logo.onclick = function () { if (!peer) showView("home"); };
-
-  fileInput.onchange = function (e) {
-    var f = e.target.files[0];
-    if (!f) return;
-    var r = new FileReader();
-    r.onload = function () {
-      var img = new Image();
-      img.onload = function () {
-        var c = document.createElement("canvas");
-        c.width = 120; c.height = 120;
-        c.getContext("2d").drawImage(img, 0, 0, 120, 120);
-        profile.pfp = c.toDataURL("image/jpeg", 0.8);
-        drawAvatar(pfpLarge, profile);
-      };
-      img.src = r.result;
-    };
-    r.readAsDataURL(f);
-  };
-  resetPfpBtn.onclick = function () { profile.pfp = ""; drawAvatar(pfpLarge, profile); };
-  saveProfileBtn.onclick = function () {
-    profile.name = nameInput.value.trim() || generateRandomName();
-    saveProfileToDisk();
-    syncProfile();
-    showView(prevView);
-  };
-
   // --- 3. LOBBY & LEADERBOARD VIEW ---
   var lobbyCard = el("div", "card-box lg");
   var codeBanner = el("div", "code-banner");
@@ -280,67 +232,52 @@
   codeBanner.appendChild(codeDigitsEl);
   codeBanner.appendChild(copyCodeBtn);
   lobbyCard.appendChild(codeBanner);
-var lbHeader = el("div", "", "🏆 ROOM LEADERBOARD");
-lbHeader.style.fontWeight = "800";
-lbHeader.style.fontSize = "0.9rem";
-lbHeader.style.color = "var(--gold)";
-lobbyCard.appendChild(lbHeader);
-var lbList = el("div", "lb-list");
-lobbyCard.appendChild(lbList);
-var lobbyActions = el("div", "row");
-var startGameBtn = el("button", "g-btn lg tinted", "▶ Start Game");
-startGameBtn.type = "button";
-startGameBtn.style.display = "none";
-var waitingText = el("span", "", "Waiting for host to start the game...");
-waitingText.style.color = "var(--muted)";
-waitingText.style.fontSize = "0.9rem";
-waitingText.style.display = "none";
-lobbyActions.appendChild(startGameBtn);
-lobbyActions.appendChild(waitingText);
-lobbyCard.appendChild(lobbyActions);
-lobbyView.appendChild(lobbyCard);
-function renderLeaderboard() {
-var arr = [];
-players.forEach(function (p, id) {
-arr.push({ id: id, name: p.name, pfp: p.pfp, score: p.score || 0 });
-});
-arr.sort(function (a, b) { return b.score - a.score; });
-lbList.innerHTML = "";
-arr.forEach(function (item, idx) {
-var row = el("div", "lb-row");
-var left = el("div", "lb-left");
-left.appendChild(el("span", "lb-rank", "#" + (idx + 1)));
-var av = el("div", "avatar");
-av.style.width = "30px"; av.style.height = "30px"; av.style.fontSize = "0.85rem";
-drawAvatar(av, item);
-left.appendChild(av);
-left.appendChild(el("span", "", item.name + (item.id === myId ? " (You)" : "")));
-row.appendChild(left);
-row.appendChild(el("span", "lb-pts", item.score + " pts"));
-lbList.appendChild(row);
-});
-}
-// --- 4. GAME VIEW ---
-var topBar = el("div", "card-box lg");
-topBar.style.flexDirection = "row";
-topBar.style.justifyContent = "space-between";
-topBar.style.alignItems = "center";
-topBar.style.padding = "0.85rem 1.25rem";
-topBar.style.borderRadius = "20px";
-var roomBadge = el("span", "", "Room: -----");
-roomBadge.style.fontWeight = "800";
-roomBadge.style.fontFamily = "monospace";
-roomBadge.style.fontSize = "1rem";
-var gameTopBtns = el("div", "row");
-var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
-backToLobbyBtn.type = "button";
-var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
-resetRoundBtn.type = "button";
-resetRoundBtn.style.display = "none";
-gameTopBtns.appendChild(backToLobbyBtn);
-gameTopBtns.appendChild(resetRoundBtn);
-topBar.appendChild(roomBadge);
-topBar.appendChild(gameTopBtns);
+
+  var lbHeader = el("div", "", "🏆 ROOM LEADERBOARD");
+  lbHeader.style.fontWeight = "800";
+  lbHeader.style.fontSize = "0.9rem";
+  lbHeader.style.color = "var(--gold)";
+  lobbyCard.appendChild(lbHeader);
+
+  var lbList = el("div", "lb-list");
+  lobbyCard.appendChild(lbList);
+
+  var lobbyActions = el("div", "row");
+  var startGameBtn = el("button", "g-btn lg tinted", "▶ Start Game");
+  startGameBtn.type = "button";
+  startGameBtn.style.display = "none";
+  var waitingText = el("span", "", "Waiting for host to start the game...");
+  waitingText.style.color = "var(--muted)";
+  waitingText.style.fontSize = "0.9rem";
+  waitingText.style.display = "none";
+  lobbyActions.appendChild(startGameBtn);
+  lobbyActions.appendChild(waitingText);
+  lobbyCard.appendChild(lobbyActions);
+  lobbyView.appendChild(lobbyCard);
+
+  // --- 4. GAME VIEW ---
+  var topBar = el("div", "card-box lg");
+  topBar.style.flexDirection = "row";
+  topBar.style.justifyContent = "space-between";
+  topBar.style.alignItems = "center";
+  topBar.style.padding = "0.85rem 1.25rem";
+  topBar.style.borderRadius = "20px";
+
+  var roomBadge = el("span", "", "Room: -----");
+  roomBadge.style.fontWeight = "800";
+  roomBadge.style.fontFamily = "monospace";
+  roomBadge.style.fontSize = "1rem";
+
+  var gameTopBtns = el("div", "row");
+  var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
+  backToLobbyBtn.type = "button";
+  var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
+  resetRoundBtn.type = "button";
+  resetRoundBtn.style.display = "none";
+  gameTopBtns.appendChild(backToLobbyBtn);
+  gameTopBtns.appendChild(resetRoundBtn);
+  topBar.appendChild(roomBadge);
+  topBar.appendChild(gameTopBtns);
 gameView.appendChild(topBar);
 var stageBox = el("div", "stage-box lg");
 var stageTitle = el("div", "", "🎤 ON STAGE — MAKE THEM LAUGH (IMMUNE)");
@@ -368,7 +305,7 @@ root.appendChild(homeView);
 root.appendChild(profileView);
 root.appendChild(lobbyView);
 root.appendChild(gameView);
-// --- 5. WebRTC (5-Digit PeerJS) & Permission Flow ---
+// --- 5. State & Functions ---
 var ROOM_PREFIX = "tntl-room-";
 var peer = null;
 var myId = null;
@@ -382,16 +319,80 @@ var elimReason = "";
 var blackFrames = 0;
 var prevFrame = null;
 var sensorsRunning = false;
-// peerId -> { name, pfp, score, stream, conn, call, eliminated, reason }
 var players = new Map();
+function syncProfile() {
+navName.textContent = profile.name;
+drawAvatar(navAvatar, profile);
+drawAvatar(pfpLarge, profile);
+nameInput.value = profile.name;
+if (myId && players.has(myId)) {
+var me = players.get(myId);
+me.name = profile.name;
+me.pfp = profile.pfp;
+me.score = profile.score;
+broadcast({ type: "PROFILE", name: profile.name, pfp: profile.pfp, score: profile.score });
+renderLeaderboard();
+renderBoard();
+}
+}
 syncProfile();
+profilePill.onclick = function () {
+if (currentView !== "profile") prevView = currentView;
+showView("profile");
+};
+backBtn.onclick = function () { showView(prevView); };
+logo.onclick = function () { if (!peer) showView("home"); };
+fileInput.onchange = function (e) {
+var files = e.target.files;
+if (!files || !files.length) return;
+var r = new FileReader();
+r.onload = function () {
+var img = new Image();
+img.onload = function () {
+var c = document.createElement("canvas");
+c.width = 120; c.height = 120;
+c.getContext("2d").drawImage(img, 0, 0, 120, 120);
+profile.pfp = c.toDataURL("image/jpeg", 0.8);
+drawAvatar(pfpLarge, profile);
+};
+img.src = r.result;
+};
+r.readAsDataURL(files[0]);
+};
+resetPfpBtn.onclick = function () { profile.pfp = ""; drawAvatar(pfpLarge, profile); };
+saveProfileBtn.onclick = function () {
+profile.name = nameInput.value.trim() || generateRandomName();
+saveProfileToDisk();
+syncProfile();
+showView(prevView);
+};
+function renderLeaderboard() {
+var arr = [];
+players.forEach(function (p, id) {
+arr.push({ id: id, name: p.name, pfp: p.pfp, score: p.score || 0 });
+});
+arr.sort(function (a, b) { return b.score - a.score; });
+lbList.innerHTML = "";
+arr.forEach(function (item, idx) {
+var row = el("div", "lb-row");
+var left = el("div", "lb-left");
+left.appendChild(el("span", "lb-rank", "#" + (idx + 1)));
+var av = el("div", "avatar");
+av.style.width = "30px"; av.style.height = "30px"; av.style.fontSize = "0.85rem";
+drawAvatar(av, item);
+left.appendChild(av);
+left.appendChild(el("span", "", item.name + (item.id === myId ? " (You)" : "")));
+row.appendChild(left);
+row.appendChild(el("span", "lb-pts", item.score + " pts"));
+lbList.appendChild(row);
+});
+}
 async function enableCameraAndMic() {
 if (localStream) return localStream;
 localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
 if (myId && players.has(myId)) {
 players.get(myId).stream = localStream;
 }
-// Call all existing peers now that media is enabled
 players.forEach(function (p, pid) {
 if (pid !== myId && !p.call) {
 callPeerMedia(pid);
@@ -480,7 +481,6 @@ renderBoard();
 }
 }
 if (data.type === "NEXT_ROUND") {
-// Award +10 pts to surviving contestants
 if (stagePeerId !== myId && !isEliminated) {
 profile.score += 10;
 saveProfileToDisk();
@@ -509,7 +509,7 @@ players.forEach(function (p) {
 if (p.conn && p.conn.open) p.conn.send(msg);
 });
 }
-// CREATE ROOM -> Enables mic & video immediately, generates 5-digit code, shows leaderboard + Start
+// CREATE ROOM -> Enables mic & video immediately
 createBtn.onclick = async function () {
 try {
 await enableCameraAndMic();
@@ -550,7 +550,7 @@ renderBoard();
 alert("Please allow camera and microphone access to create a room.");
 }
 };
-// JOIN ROOM -> NO camera/mic prompt on join! Connects to 5-digit lobby first
+// JOIN ROOM -> Joins 5-digit lobby without prompting for mic/cam yet
 confirmJoinBtn.onclick = function () {
 var code = joinCodeInput.value.replace(/\D/g, "").slice(0, 5);
 if (code.length !== 5) return alert("Please enter a valid 5-digit room code.");
@@ -591,7 +591,6 @@ peer.on("error", function () {
 alert("Could not find room " + roomCode + ". Check the 5-digit code and try again.");
 });
 };
-// Host clicks Start Game
 startGameBtn.onclick = function () {
 gameStarted = true;
 broadcast({ type: "START_GAME", stagePeerId: stagePeerId });
@@ -603,9 +602,7 @@ showView("game");
 if (!localStream) {
 try {
 await enableCameraAndMic();
-} catch (e) {
-// Continues even if guest blocks cam, though black-screen sensor will flag missing video
-}
+} catch (e) {}
 }
 renderBoard();
 startSensors();
@@ -648,7 +645,6 @@ players.get(myId).eliminated = false;
 players.get(myId).reason = "";
 }
 }
-// --- 6. Render Stage & Contestants ---
 function renderBoard() {
 stageSlot.innerHTML = "";
 cGrid.innerHTML = "";
@@ -705,7 +701,6 @@ if (onStage) stageSlot.appendChild(card);
 else cGrid.appendChild(card);
 });
 }
-// --- 7. Camera & Audio Smile/Laugh + Black Screen Sensors ---
 function startSensors() {
 if (sensorsRunning || !localStream) return;
 sensorsRunning = true;
