@@ -1,11 +1,21 @@
 (function () {
   var root = document.getElementById("app") || document.body;
 
-  // Decode PeerJS CDN URL safely without raw URLs in source
+  // Encoded CDN URLs so nothing gets altered when copying
   var peerCdnUrl = String.fromCharCode(
     104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47,112,101,101,114,106,115,64,49,46,53,46,52,47,100,105,115,116,47,112,101,101,114,106,115,46,109,105,110,46,106,115
   );
+  var visionCdnUrl = String.fromCharCode(
+    104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47,64,109,101,100,105,97,112,105,112,101,47,116,97,115,107,115,45,118,105,115,105,111,110,64,48,46,49,48,46,49,52,47,43,101,115,109
+  );
+  var wasmBaseUrl = String.fromCharCode(
+    104,116,116,112,115,58,47,47,99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116,47,110,112,109,47,64,109,101,100,105,97,112,105,112,101,47,116,97,115,107,115,45,118,105,115,105,111,110,64,48,46,49,48,46,49,52,47,119,97,115,109
+  );
+  var faceModelUrl = String.fromCharCode(
+    104,116,116,112,115,58,47,47,115,116,111,114,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109,47,109,101,100,105,97,112,105,112,101,45,109,111,100,101,108,115,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,47,102,108,111,97,116,49,54,47,49,47,102,97,99,101,95,108,97,110,100,109,97,114,107,101,114,46,116,97,115,107
+  );
 
+  // Load PeerJS dynamically
   var peerLoadPromise = null;
   function ensurePeerLoaded() {
     if (window.Peer) return Promise.resolve(window.Peer);
@@ -30,9 +40,30 @@
 
     return peerLoadPromise;
   }
-
-  // Preload PeerJS immediately
   ensurePeerLoaded().catch(function () {});
+
+  // Load MediaPipe FaceLandmarker for pure smile detection
+  var faceLandmarker = null;
+  var faceAiReady = false;
+  async function initSmileAI() {
+    try {
+      var visionMod = await import(visionCdnUrl);
+      var fileset = await visionMod.FilesetResolver.forVisionTasks(wasmBaseUrl);
+      faceLandmarker = await visionMod.FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: {
+          modelAssetPath: faceModelUrl,
+          delegate: "GPU"
+        },
+        outputFaceBlendshapes: true,
+        runningMode: "VIDEO",
+        numFaces: 1
+      });
+      faceAiReady = true;
+    } catch (err) {
+      faceAiReady = false;
+    }
+  }
+  initSmileAI();
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -57,7 +88,7 @@
     }
   });
 
-  // Random Name Generator (never defaults to "Player")
+  // Random Name Generator
   function generateRandomName() {
     var adj = new Array("Silent", "Stoic", "Chill", "Stone", "Sneaky", "Cosmic", "Frosty", "Swift", "Shadow", "Iron");
     var noun = new Array("Fox", "Panda", "Falcon", "Otter", "Tiger", "Koala", "Wolf", "Lynx", "Badger", "Viper");
@@ -143,7 +174,7 @@
   // --- 1. HOME VIEW ---
   var heroWrap = el("div");
   heroWrap.appendChild(el("h1", "title", "Keep a Straight Face. Survive the Stage."));
-  heroWrap.appendChild(el("p", "sub", "WebRTC camera & mic party game. One takes the stage—everyone below gets disqualified if they smile, laugh, or cover their camera."));
+  heroWrap.appendChild(el("p", "sub", "WebRTC camera party game. A random player takes the stage—everyone below gets disqualified if they smile or cover their camera."));
   homeView.appendChild(heroWrap);
 
   var bigGrid = el("div", "big-grid");
@@ -237,49 +268,45 @@
   nameInput.maxLength = 18;
   nameInput.placeholder = "Display Name";
   nameInput.style.flex = "1";
-  var randomNameBtn = el("button", "g-btn lg", "🎲 Random");
-  randomNameBtn.type = "button";
-  randomNameBtn.onclick = function () {
-    nameInput.value = generateRandomName();
-  };
-  nameRow.appendChild(nameInput);
-  nameRow.appendChild(randomNameBtn);
-  pCard.appendChild(nameRow);
-
-  var saveProfileBtn = el("button", "g-btn lg tinted", "Save Profile");
-  saveProfileBtn.type = "button";
-  pCard.appendChild(saveProfileBtn);
-  profileView.appendChild(pCard);
-
-  // --- 3. LOBBY & LEADERBOARD VIEW ---
-  var lobbyCard = el("div", "card-box lg");
-  var codeBanner = el("div", "code-banner");
-  var codeLabel = el("span", "", "5-DIGIT ROOM INVITE CODE");
-  codeLabel.style.fontSize = "0.78rem";
-  codeLabel.style.fontWeight = "700";
-  codeLabel.style.color = "var(--muted)";
-  var codeDigitsEl = el("div", "code-digits", "-----");
-  var copyCodeBtn = el("button", "g-btn lg", "📋 Copy 5-Digit Code");
-  copyCodeBtn.type = "button";
-  copyCodeBtn.style.marginTop = "0.4rem";
-  copyCodeBtn.onclick = function () {
-    navigator.clipboard.writeText(roomCode);
-    copyCodeBtn.textContent = "Copied!";
-    setTimeout(function () { copyCodeBtn.textContent = "📋 Copy 5-Digit Code"; }, 1500);
-  };
-  codeBanner.appendChild(codeLabel);
-  codeBanner.appendChild(codeDigitsEl);
-  codeBanner.appendChild(copyCodeBtn);
-  lobbyCard.appendChild(codeBanner);
-
-  var lbHeader = el("div", "", "🏆 ROOM LEADERBOARD");
-  lbHeader.style.fontWeight = "800";
-  lbHeader.style.fontSize = "0.9rem";
-  lbHeader.style.color = "var(--gold)";
-  lobbyCard.appendChild(lbHeader);
-
-  var lbList = el("div", "lb-list");
-  lobbyCard.appendChild(lbList);
+var randomNameBtn = el("button", "g-btn lg", "🎲 Random");
+randomNameBtn.type = "button";
+randomNameBtn.onclick = function () {
+nameInput.value = generateRandomName();
+};
+nameRow.appendChild(nameInput);
+nameRow.appendChild(randomNameBtn);
+pCard.appendChild(nameRow);
+var saveProfileBtn = el("button", "g-btn lg tinted", "Save Profile");
+saveProfileBtn.type = "button";
+pCard.appendChild(saveProfileBtn);
+profileView.appendChild(pCard);
+// --- 3. LOBBY & LEADERBOARD VIEW ---
+var lobbyCard = el("div", "card-box lg");
+var codeBanner = el("div", "code-banner");
+var codeLabel = el("span", "", "5-DIGIT ROOM INVITE CODE");
+codeLabel.style.fontSize = "0.78rem";
+codeLabel.style.fontWeight = "700";
+codeLabel.style.color = "var(--muted)";
+var codeDigitsEl = el("div", "code-digits", "-----");
+var copyCodeBtn = el("button", "g-btn lg", "📋 Copy 5-Digit Code");
+copyCodeBtn.type = "button";
+copyCodeBtn.style.marginTop = "0.4rem";
+copyCodeBtn.onclick = function () {
+navigator.clipboard.writeText(roomCode);
+copyCodeBtn.textContent = "Copied!";
+setTimeout(function () { copyCodeBtn.textContent = "📋 Copy 5-Digit Code"; }, 1500);
+};
+codeBanner.appendChild(codeLabel);
+codeBanner.appendChild(codeDigitsEl);
+codeBanner.appendChild(copyCodeBtn);
+lobbyCard.appendChild(codeBanner);
+var lbHeader = el("div", "", "🏆 ROOM LEADERBOARD");
+lbHeader.style.fontWeight = "800";
+lbHeader.style.fontSize = "0.9rem";
+lbHeader.style.color = "var(--gold)";
+lobbyCard.appendChild(lbHeader);
+var lbList = el("div", "lb-list");
+lobbyCard.appendChild(lbList);
 var lobbyActions = el("div", "row");
 var startGameBtn = el("button", "g-btn lg tinted", "▶ Start Game");
 startGameBtn.type = "button";
@@ -288,8 +315,11 @@ var waitingText = el("span", "", "Waiting for host to start the game...");
 waitingText.style.color = "var(--muted)";
 waitingText.style.fontSize = "0.9rem";
 waitingText.style.display = "none";
+var lobbyLeaveBtn = el("button", "g-btn lg danger", "🚪 Leave Room");
+lobbyLeaveBtn.type = "button";
 lobbyActions.appendChild(startGameBtn);
 lobbyActions.appendChild(waitingText);
+lobbyActions.appendChild(lobbyLeaveBtn);
 lobbyCard.appendChild(lobbyActions);
 lobbyView.appendChild(lobbyCard);
 // --- 4. GAME VIEW ---
@@ -306,11 +336,14 @@ roomBadge.style.fontSize = "1rem";
 var gameTopBtns = el("div", "row");
 var backToLobbyBtn = el("button", "g-btn lg", "🏆 Leaderboard");
 backToLobbyBtn.type = "button";
-var resetRoundBtn = el("button", "g-btn lg danger", "Next Round");
+var resetRoundBtn = el("button", "g-btn lg tinted", "🎲 Next Round");
 resetRoundBtn.type = "button";
 resetRoundBtn.style.display = "none";
+var leaveRoundBtn = el("button", "g-btn lg danger", "🚪 Leave Round");
+leaveRoundBtn.type = "button";
 gameTopBtns.appendChild(backToLobbyBtn);
 gameTopBtns.appendChild(resetRoundBtn);
+gameTopBtns.appendChild(leaveRoundBtn);
 topBar.appendChild(roomBadge);
 topBar.appendChild(gameTopBtns);
 gameView.appendChild(topBar);
@@ -324,7 +357,7 @@ var stageSlot = el("div", "stage-slot");
 stageBox.appendChild(stageTitle);
 stageBox.appendChild(stageSlot);
 gameView.appendChild(stageBox);
-var cLabel = el("div", "", "😐 CONTESTANTS — SMILE, LAUGH, OR BLACK SCREEN = DISQUALIFIED");
+var cLabel = el("div", "", "😐 CONTESTANTS — SMILE OR BLACK SCREEN = DISQUALIFIED");
 cLabel.style.fontSize = "0.82rem";
 cLabel.style.color = "var(--muted)";
 cLabel.style.fontWeight = "700";
@@ -355,6 +388,47 @@ var blackFrames = 0;
 var prevFrame = null;
 var sensorsRunning = false;
 var players = new Map();
+// Random Stage Picker (avoids repeating previous stage player when 2+ players exist)
+function pickRandomStagePeer(excludeId) {
+var ids = Array.from(players.keys());
+if (!ids.length) return myId;
+if (ids.length === 1) return ids.at(0);
+var pool = new Array();
+ids.forEach(function (id) {
+if (id !== excludeId) pool.push(id);
+});
+if (!pool.length) pool = ids;
+return pool.at(Math.floor(Math.random() * pool.length));
+}
+// Leave Round / Leave Room cleanup
+function leaveRoom() {
+if (localStream) {
+localStream.getTracks().forEach(function (t) { t.stop(); });
+localStream = null;
+}
+if (peer) {
+try { peer.destroy(); } catch (e) {}
+peer = null;
+}
+players.clear();
+myId = null;
+roomCode = "";
+isHost = false;
+stagePeerId = null;
+gameStarted = false;
+isEliminated = false;
+elimReason = "";
+blackFrames = 0;
+prevFrame = null;
+sensorsRunning = false;
+stageSlot.innerHTML = "";
+cGrid.innerHTML = "";
+joinDrawer.style.display = "none";
+joinCodeInput.value = "";
+showView("home");
+}
+leaveRoundBtn.onclick = leaveRoom;
+lobbyLeaveBtn.onclick = leaveRoom;
 function syncProfile() {
 navName.textContent = profile.name;
 drawAvatar(navAvatar, profile);
@@ -500,6 +574,7 @@ renderBoard();
 }
 if (data.type === "START_GAME") {
 stagePeerId = data.stagePeerId;
+if (stagePeerId === myId) resetSelf();
 enterLiveGame();
 }
 if (data.type === "STAGE") {
@@ -522,6 +597,7 @@ saveProfileToDisk();
 if (players.has(myId)) players.get(myId).score = profile.score;
 broadcast({ type: "PROFILE", name: profile.name, pfp: profile.pfp, score: profile.score });
 }
+stagePeerId = data.nextStagePeerId || stagePeerId;
 resetSelf();
 players.forEach(function (pl) { pl.eliminated = false; pl.reason = ""; });
 renderLeaderboard();
@@ -534,7 +610,7 @@ renderLeaderboard();
 });
 conn.on("close", function () {
 players.delete(conn.peer);
-if (stagePeerId === conn.peer) stagePeerId = myId;
+if (stagePeerId === conn.peer) stagePeerId = pickRandomStagePeer(null);
 renderLeaderboard();
 renderBoard();
 });
@@ -544,7 +620,7 @@ players.forEach(function (p) {
 if (p.conn && p.conn.open) p.conn.send(msg);
 });
 }
-// CREATE ROOM -> Waits for PeerJS + enables mic & video immediately
+// CREATE ROOM -> Enables mic & video immediately
 createBtn.onclick = async function () {
 createTitle.textContent = "Connecting...";
 try {
@@ -594,7 +670,7 @@ createTitle.textContent = "Create Room";
 alert("Please allow camera and microphone access to create a room.");
 }
 };
-// JOIN ROOM -> Waits for PeerJS + joins 5-digit lobby without prompting for mic/cam yet
+// JOIN ROOM -> Joins 5-digit lobby without prompting for mic/cam yet
 confirmJoinBtn.onclick = async function () {
 var code = joinCodeInput.value.replace(/\D/g, "").slice(0, 5);
 if (code.length !== 5) return alert("Please enter a valid 5-digit room code.");
@@ -643,8 +719,11 @@ peer.on("error", function () {
 alert("Could not find room " + roomCode + ". Check the 5-digit code and try again.");
 });
 };
+// Start Game -> Randomizes who goes on stage
 startGameBtn.onclick = function () {
 gameStarted = true;
+stagePeerId = pickRandomStagePeer(null);
+if (stagePeerId === myId) resetSelf();
 broadcast({ type: "START_GAME", stagePeerId: stagePeerId });
 enterLiveGame();
 };
@@ -664,6 +743,7 @@ showView("lobby");
 renderLeaderboard();
 if (isHost) broadcast({ type: "SHOW_LOBBY" });
 };
+// Next Round -> Awards survival points and randomizes a new player on stage
 resetRoundBtn.onclick = function () {
 if (stagePeerId !== myId && !isEliminated) {
 profile.score += 10;
@@ -671,9 +751,11 @@ saveProfileToDisk();
 if (players.has(myId)) players.get(myId).score = profile.score;
 broadcast({ type: "PROFILE", name: profile.name, pfp: profile.pfp, score: profile.score });
 }
+var nextStage = pickRandomStagePeer(stagePeerId);
+stagePeerId = nextStage;
 resetSelf();
 players.forEach(function (pl) { pl.eliminated = false; pl.reason = ""; });
-broadcast({ type: "NEXT_ROUND" });
+broadcast({ type: "NEXT_ROUND", nextStagePeerId: nextStage });
 renderLeaderboard();
 renderBoard();
 };
@@ -753,49 +835,73 @@ if (onStage) stageSlot.appendChild(card);
 else cGrid.appendChild(card);
 });
 }
+// Pure Smile + Black Screen Camera Sensors (No loudness/volume trigger)
 function startSensors() {
 if (sensorsRunning || !localStream) return;
 sensorsRunning = true;
 var ctx = sensorCanvas.getContext("2d", { willReadFrequently: true });
-var actx = new (window.AudioContext || window.webkitAudioContext)();
-var src = actx.createMediaStreamSource(localStream);
-var analyser = actx.createAnalyser();
-analyser.fftSize = 256;
-src.connect(analyser);
-var adata = new Uint8Array(analyser.frequencyBinCount);
+var lastVideoTime = -1;
 function tick() {
+if (!sensorsRunning) return;
 var v = document.getElementById("localVid");
 if (v && v.readyState >= 2 && stagePeerId !== myId && !isEliminated) {
+// 1. Black Screen / Covered Camera Check
 ctx.drawImage(v, 0, 0, 80, 60);
 var d = ctx.getImageData(0, 0, 80, 60).data;
 var bSum = 0;
-for (var i = 0; i < d.length; i += 4) bSum += (d.at(i) + d.at(i + 1) + d.at(i + 2)) / 3;
+for (var i = 0; i < d.length; i += 4) {
+bSum += (d.at(i) + d.at(i + 1) + d.at(i + 2)) / 3;
+}
 if ((bSum / 4800) < 14) {
 blackFrames++;
 if (blackFrames > 25) eliminateSelf("Camera went black or covered!");
 } else {
 blackFrames = 0;
 }
-var motion = 0;
+// 2. Smile Detection (MediaPipe FaceLandmarker Blendshapes)
+if (faceAiReady && faceLandmarker && v.currentTime !== lastVideoTime) {
+lastVideoTime = v.currentTime;
+var res = faceLandmarker.detectForVideo(v, performance.now());
+if (res.faceBlendshapes && res.faceBlendshapes.length > 0) {
+var cats = res.faceBlendshapes.at(0).categories;
+var smileL = 0;
+var smileR = 0;
+for (var c = 0; c < cats.length; c++) {
+var cat = cats.at(c);
+if (cat.categoryName === "mouthSmileLeft") smileL = cat.score;
+if (cat.categoryName === "mouthSmileRight") smileR = cat.score;
+}
+var smileAvg = (smileL + smileR) / 2;
+var pct = Math.min(100, Math.round((smileAvg / 0.52) * 100));
+var fill = document.getElementById("laughFill");
+if (fill) {
+fill.style.width = pct + "%";
+fill.style.background = pct > 75 ? "#ef4444" : pct > 45 ? "#f59e0b" : "#10b981";
+}
+if (smileAvg >= 0.52) {
+eliminateSelf("Caught smiling!");
+}
+}
+} else if (!faceAiReady) {
+// Fallback mouth-region smile/expression movement detector if WebGL AI is unavailable
+var mouthMotion = 0;
 if (prevFrame) {
-for (var y = 18; y < 48; y++) {
-for (var x = 24; x < 56; x++) {
+for (var y = 32; y < 50; y++) {
+for (var x = 28; x < 52; x++) {
 var idx = (y * 80 + x) * 4;
-if (Math.abs(d.at(idx) - prevFrame.at(idx)) > 28) motion++;
+if (Math.abs(d.at(idx) - prevFrame.at(idx)) > 32) mouthMotion++;
 }
 }
 }
 prevFrame = new Uint8ClampedArray(d);
-analyser.getByteFrequencyData(adata);
-var vSum = 0;
-for (var j = 0; j < adata.length; j++) vSum += adata.at(j);
-var combined = Math.min(100, Math.round((motion / 140) * 65 + ((vSum / adata.length) / 45) * 60));
-var fill = document.getElementById("laughFill");
-if (fill) {
-fill.style.width = combined + "%";
-fill.style.background = combined > 75 ? "#ef4444" : combined > 45 ? "#f59e0b" : "#10b981";
+var fbPct = Math.min(100, Math.round((mouthMotion / 85) * 100));
+var fbFill = document.getElementById("laughFill");
+if (fbFill) {
+fbFill.style.width = fbPct + "%";
+fbFill.style.background = fbPct > 75 ? "#ef4444" : fbPct > 45 ? "#f59e0b" : "#10b981";
 }
-if (combined >= 92) eliminateSelf("Caught smiling or laughing!");
+if (fbPct >= 95) eliminateSelf("Caught smiling!");
+}
 }
 requestAnimationFrame(tick);
 }
